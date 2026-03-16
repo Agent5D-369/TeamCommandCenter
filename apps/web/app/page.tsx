@@ -123,7 +123,7 @@ export default function HomePage() {
             <CardContent className="space-y-2 text-sm text-stone-700">
               <p>`ChannelAdapter` protects portal-specific capture logic.</p>
               <p>`ProviderGateway` protects AI/runtime portability.</p>
-              <p>Both seams remain unimplemented in this scaffold by design.</p>
+              <p>Approval and Vault writes stay provider-agnostic and review-first.</p>
             </CardContent>
           </Card>
 
@@ -143,6 +143,15 @@ export default function HomePage() {
                 <span>Readiness</span>
                 <Link className="font-medium text-emerald-800" href="/api/readyz">
                   /api/readyz
+                </Link>
+              </div>
+              <div className="flex items-center justify-between rounded-xl border border-stone-200/70 bg-white/70 px-3 py-2">
+                <span>Approval Inbox</span>
+                <Link
+                  className="font-medium text-emerald-800"
+                  href="/approval-inbox?tenant=quicklaunch-demo&queue=Support"
+                >
+                  /approval-inbox
                 </Link>
               </div>
               <div className="flex items-center justify-between rounded-xl border border-stone-200/70 bg-white/70 px-3 py-2">

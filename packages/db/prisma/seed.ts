@@ -340,11 +340,43 @@ async function main() {
         }
       },
       {
+        profileId: profiles[0]?.id,
+        queueId: supportQueue?.id,
+        inboundEventKey: "email:thread-1001:message-2",
+        idempotencyKey: "ingest:email:thread-1001:message-2",
+        externalThreadId: "thread-1001",
+        externalMessageId: "message-2",
+        subject: "RE: Need support with onboarding exports",
+        normalizedText:
+          "Customer followed up asking whether support can also confirm the export timing.",
+        summary: "Same-thread follow-up that can use low-risk batch approval.",
+        metadataJson: {
+          portal: "email",
+          mailboxPath: "vault-inbox"
+        }
+      },
+      {
+        profileId: profiles[2]?.id,
+        queueId: queues.find((queue) => queue.key === "Sales")?.id,
+        inboundEventKey: "email:thread-2100:message-1",
+        idempotencyKey: "ingest:email:thread-2100:message-1",
+        externalThreadId: "thread-2100",
+        externalMessageId: "message-1",
+        subject: "Can your team walk us through rollout packaging?",
+        normalizedText:
+          "Prospect wants a sales follow-up and asks for a recommended owner from the go-to-market team.",
+        summary: "Sales follow-up candidate for the Approval Inbox.",
+        metadataJson: {
+          portal: "email",
+          mailboxPath: "vault-inbox"
+        }
+      },
+      {
         profileId: profiles[1]?.id,
         queueId: opsQueue?.id,
-        inboundEventKey: "email:thread-1002:message-4",
-        idempotencyKey: "ingest:email:thread-1002:message-4",
-        externalThreadId: "thread-1002",
+        inboundEventKey: "email:thread-3000:message-4",
+        idempotencyKey: "ingest:email:thread-3000:message-4",
+        externalThreadId: "thread-3000",
         externalMessageId: "message-4",
         subject: "Please update our renewal contact",
         normalizedText:
@@ -359,9 +391,9 @@ async function main() {
         profileId: profiles[2]?.id,
         queueId: leadershipQueue?.id,
         sourceId: telegramMentionOnlySource.id,
-        inboundEventKey: "telegram:chat-77:message-29",
-        idempotencyKey: "ingest:telegram:chat-77:message-29",
-        externalThreadId: "chat-77",
+        inboundEventKey: "telegram:chat-880:message-29",
+        idempotencyKey: "ingest:telegram:chat-880:message-29",
+        externalThreadId: "chat-880",
         externalMessageId: "message-29",
         subject: "Telegram vendor check-in",
         normalizedText:
@@ -409,17 +441,17 @@ async function main() {
         data: {
           tenantId: tenant.id,
           interactionId: interaction.id,
-          sourceId: index < 2 ? source.id : telegramMentionOnlySource.id,
-          mailboxId: index < 2 ? mailbox.id : null,
-          kind: index < 2 ? "raw_email" : "telegram_message",
+          sourceId: index < 4 ? source.id : telegramMentionOnlySource.id,
+          mailboxId: index < 4 ? mailbox.id : null,
+          kind: index < 4 ? "raw_email" : "telegram_message",
           status: "available",
           storageKey: `demo/${interaction.id}/artifact-${index + 1}.json`,
-          contentType: index < 2 ? "message/rfc822" : "application/json",
-          fileName: index < 2 ? `message-${index + 1}.eml` : null,
+          contentType: index < 4 ? "message/rfc822" : "application/json",
+          fileName: index < 4 ? `message-${index + 1}.eml` : null,
           sizeBytes: 2048 + index * 128,
           sourceExcerpt: interaction.summary,
           transcriptText:
-            index === 2 ? "Transcript placeholder for Telegram escalation thread." : null,
+            index === 4 ? "Transcript placeholder for Telegram escalation thread." : null,
           metadataJson: toJson({
             seeded: true
           })
@@ -433,8 +465,8 @@ async function main() {
       prisma.processingRun.create({
         data: {
           tenantId: tenant.id,
-          sourceId: index < 2 ? source.id : telegramMentionOnlySource.id,
-          mailboxId: index < 2 ? mailbox.id : null,
+          sourceId: index < 4 ? source.id : telegramMentionOnlySource.id,
+          mailboxId: index < 4 ? mailbox.id : null,
           interactionId: interaction.id,
           runType: "proposal_generate",
           status: "succeeded",
@@ -459,21 +491,22 @@ async function main() {
           tenantId: tenant.id,
           interactionId: interaction.id,
           originRunId: processingRuns[index]?.id ?? null,
-          state: index === 2 ? "needs_clarification" : "pending_review",
-          summary:
-            index === 0
-              ? "Create support task and capture response guidance."
-              : index === 1
-                ? "Update profile and prepare copy-only reply."
-                : "Escalate to leadership with clarification request.",
+          state: index === 4 ? "needs_clarification" : "pending_review",
+          summary: [
+            "Create support task and capture response guidance.",
+            "Approve low-risk support follow-up in the same thread.",
+            "Create sales follow-up task and assign steward.",
+            "Update profile and prepare copy-only reply.",
+            "Escalate to leadership with clarification request."
+          ][index]!,
           rationale:
             "Generated from seeded demo interaction to illustrate approval-first patch sets.",
           patchSetJson: toJson({
             seeded: true,
-            itemCount: index === 0 ? 2 : 1
+            itemCount: [2, 1, 1, 2, 1][index]
           }),
-          riskScore: index === 2 ? 0.72 : 0.34 + index * 0.1,
-          qualityScore: 0.81 - index * 0.05,
+          riskScore: [0.24, 0.18, 0.29, 0.41, 0.72][index]!,
+          qualityScore: [0.88, 0.84, 0.82, 0.8, 0.74][index]!,
           providerKey: "mock-provider",
           modelKey: "mock-governed-v1"
         }
@@ -499,7 +532,7 @@ async function main() {
     }
   });
 
-  const firstDecisionItem = await prisma.proposalItem.create({
+  await prisma.proposalItem.create({
     data: {
       tenantId: tenant.id,
       proposalId: proposals[0]!.id,
@@ -519,14 +552,17 @@ async function main() {
   const profileUpdateItem = await prisma.proposalItem.create({
     data: {
       tenantId: tenant.id,
-      proposalId: proposals[1]!.id,
+      proposalId: proposals[3]!.id,
       operation: "update",
       targetType: "profile",
       targetId: profiles[1]!.id,
       title: "Update renewal contact profile metadata",
       description: "Store the new renewal contact details in the Vault profile.",
       patchJson: toJson({
-        contactRole: "Renewals"
+        displayName: "Jordan Rivera",
+        email: "jordan@client.example",
+        notes: "Renewals contact update requested by the customer.",
+        phone: "+1-555-0139"
       }),
       state: "pending_review",
       riskScore: 0.31,
@@ -534,16 +570,74 @@ async function main() {
     }
   });
 
-  const leadershipDecisionItem = await prisma.proposalItem.create({
+  const supportFollowUpItem = await prisma.proposalItem.create({
+    data: {
+      tenantId: tenant.id,
+      proposalId: proposals[1]!.id,
+      operation: "create",
+      targetType: "task",
+      title: "Confirm export timing in support reply",
+      description: "Low-risk follow-up task in the same support thread.",
+      patchJson: toJson({
+        title: "Confirm onboarding export timing",
+        description: "Reply with estimated export timing once approved.",
+        ownerUserId: adminUser.id,
+        queueId: supportQueue?.id ?? null
+      }),
+      state: "pending_review",
+      riskScore: 0.18,
+      qualityScore: 0.87
+    }
+  });
+
+  const salesTaskItem = await prisma.proposalItem.create({
     data: {
       tenantId: tenant.id,
       proposalId: proposals[2]!.id,
+      operation: "create",
+      targetType: "task",
+      title: "Schedule rollout packaging follow-up",
+      description: "Create a sales-owned follow-up for the prospect walkthrough.",
+      patchJson: toJson({
+        title: "Prepare rollout packaging walkthrough",
+        description: "Recommend an owner and send the approved next-step summary.",
+        queueId: queues.find((queue) => queue.key === "Sales")?.id ?? null
+      }),
+      state: "pending_review",
+      riskScore: 0.29,
+      qualityScore: 0.82
+    }
+  });
+
+  const draftReplyItem = await prisma.proposalItem.create({
+    data: {
+      tenantId: tenant.id,
+      proposalId: proposals[3]!.id,
+      operation: "create",
+      targetType: "draft_reply",
+      title: "Prepare copy-only renewal contact reply",
+      description: "Keep the final message reviewable and copy-only in v1.",
+      patchJson: toJson({
+        subject: "Renewal contact update",
+        bodyText:
+          "Copy-only draft: We captured the requested renewal contact change and will confirm once approved."
+      }),
+      state: "pending_review",
+      riskScore: 0.36,
+      qualityScore: 0.79
+    }
+  });
+
+  const leadershipDecisionItem = await prisma.proposalItem.create({
+    data: {
+      tenantId: tenant.id,
+      proposalId: proposals[4]!.id,
       operation: "create",
       targetType: "decision",
       title: "Request leadership clarification",
       description: "Escalate vendor exception for explicit decision-making.",
       patchJson: toJson({
-        queue: "Leadership"
+        wording: "Clarify whether the delivery exception is acceptable and what threshold applies."
       }),
       state: "needs_clarification",
       riskScore: 0.76,
@@ -551,7 +645,7 @@ async function main() {
     }
   });
 
-  const receipts = await Promise.all([
+  await Promise.all([
     prisma.receipt.create({
       data: {
         tenantId: tenant.id,
@@ -576,14 +670,74 @@ async function main() {
       data: {
         tenantId: tenant.id,
         proposalItemId: profileUpdateItem.id,
-        interactionId: interactions[1]!.id,
-        artifactId: artifacts[1]!.id,
+        interactionId: interactions[3]!.id,
+        artifactId: artifacts[3]!.id,
         sourceExcerpt: "Please switch our renewal contact to Jordan effective this week.",
         sourceIdentifiersJson: toJson({
-          threadId: "thread-1002",
+          threadId: "thread-3000",
           messageId: "message-4"
         }),
+        artifactLink: artifacts[3]!.storageKey,
+        threadMetadataJson: toJson({
+          mailbox: mailbox.emailAddress
+        }),
+        messageMetadataJson: toJson({
+          from: "jordan@client.example"
+        })
+      }
+    }),
+    prisma.receipt.create({
+      data: {
+        tenantId: tenant.id,
+        proposalItemId: supportFollowUpItem.id,
+        interactionId: interactions[1]!.id,
+        artifactId: artifacts[1]!.id,
+        sourceExcerpt: "Can you also confirm how quickly the export can be ready?",
+        sourceIdentifiersJson: toJson({
+          threadId: "thread-1001",
+          messageId: "message-2"
+        }),
         artifactLink: artifacts[1]!.storageKey,
+        threadMetadataJson: toJson({
+          mailbox: mailbox.emailAddress
+        }),
+        messageMetadataJson: toJson({
+          from: "avery@prospect.example"
+        })
+      }
+    }),
+    prisma.receipt.create({
+      data: {
+        tenantId: tenant.id,
+        proposalItemId: salesTaskItem.id,
+        interactionId: interactions[2]!.id,
+        artifactId: artifacts[2]!.id,
+        sourceExcerpt: "Would someone from your sales team walk us through rollout packaging next week?",
+        sourceIdentifiersJson: toJson({
+          threadId: "thread-2100",
+          messageId: "message-1"
+        }),
+        artifactLink: artifacts[2]!.storageKey,
+        threadMetadataJson: toJson({
+          mailbox: mailbox.emailAddress
+        }),
+        messageMetadataJson: toJson({
+          from: "morgan@vendor.example"
+        })
+      }
+    }),
+    prisma.receipt.create({
+      data: {
+        tenantId: tenant.id,
+        proposalItemId: draftReplyItem.id,
+        interactionId: interactions[3]!.id,
+        artifactId: artifacts[3]!.id,
+        sourceExcerpt: "Please update our renewal contact and confirm back to us.",
+        sourceIdentifiersJson: toJson({
+          threadId: "thread-3000",
+          messageId: "message-4"
+        }),
+        artifactLink: artifacts[3]!.storageKey,
         threadMetadataJson: toJson({
           mailbox: mailbox.emailAddress
         }),
@@ -596,14 +750,14 @@ async function main() {
       data: {
         tenantId: tenant.id,
         proposalItemId: leadershipDecisionItem.id,
-        interactionId: interactions[2]!.id,
-        artifactId: artifacts[2]!.id,
+        interactionId: interactions[4]!.id,
+        artifactId: artifacts[4]!.id,
         sourceExcerpt: "@team need a decision on whether the delivery exception is acceptable.",
         sourceIdentifiersJson: toJson({
-          chatId: "chat-77",
+          chatId: "chat-880",
           messageId: "message-29"
         }),
-        artifactLink: artifacts[2]!.storageKey,
+        artifactLink: artifacts[4]!.storageKey,
         threadMetadataJson: toJson({
           mode: "mention_only"
         }),
@@ -614,41 +768,11 @@ async function main() {
     })
   ]);
 
-  const task = await prisma.task.create({
-    data: {
-        tenantId: tenant.id,
-      queueId: supportQueue?.id ?? null,
-      projectId: project.id,
-      ownerUserId: adminUser.id,
-      interactionId: interactions[0]!.id,
-      proposalItemId: firstTaskItem.id,
-      title: "Follow up on onboarding export request",
-      description: "Draft the support response after approval.",
-      status: "open",
-      priority: "high",
-      dueAt: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000)
-    }
-  });
-
-  await prisma.decision.create({
-    data: {
-      tenantId: tenant.id,
-      interactionId: interactions[0]!.id,
-      receiptId: receipts[0]!.id,
-      proposalId: proposals[0]!.id,
-      proposalItemId: firstDecisionItem.id,
-      createdByUserId: adminUser.id,
-      kind: "note",
-      wording: "Support can respond with export steps after approval.",
-      confidence: 0.84
-    }
-  });
-
   await prisma.draftReply.create({
     data: {
       tenantId: tenant.id,
-      interactionId: interactions[1]!.id,
-      proposalId: proposals[1]!.id,
+      interactionId: interactions[3]!.id,
+      proposalId: proposals[3]!.id,
       createdByUserId: adminUser.id,
       approvalState: "pending_review",
       subject: "Renewal contact update",
@@ -758,12 +882,12 @@ async function main() {
       },
       {
         tenantId: tenant.id,
-        entityType: "task",
-        entityId: task.id,
-        eventType: "task.seeded",
+        entityType: "proposal",
+        entityId: proposals[4]!.id,
+        eventType: "proposal.needs_clarification_seeded",
         actorType: "system",
         payloadJson: toJson({
-          status: task.status
+          status: proposals[4]!.state
         })
       }
     ]
