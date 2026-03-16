@@ -1,16 +1,37 @@
+# Build output
 .next
 .turbo
-.corepack
-.npm-cache
 coverage
 dist
-node_modules
 playwright-report
 test-results
+
+# Package manager / caches
+.corepack
+.npm-cache
+.pnpm-store
+node_modules
+
+# Environment files
 .env
-.env.local
+.env.*
+!.env.example
+
+# Logs
 *.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# TypeScript build artifacts
+*.tsbuildinfo
+
+# Local database / generated files
 packages/db/generated
 packages/db/dev.db
 packages/db/dev.db-journal
-apps/web/.next
+
+# OS junk
+.DS_Store
+Thumbs.db
