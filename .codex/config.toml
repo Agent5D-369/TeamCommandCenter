@@ -1,0 +1,32 @@
+personality = "pragmatic"
+
+[windows]
+sandbox = "elevated"
+
+[project]
+name = "operator-inbox"
+default_task = "pnpm dev"
+
+[actions.setup]
+description = "Install dependencies and generate the Prisma client"
+command = ".codex/scripts/setup-local.ps1"
+
+[actions.web]
+description = "Run the Next.js app"
+command = "pnpm dev:web"
+
+[actions.worker]
+description = "Run the worker process"
+command = "pnpm dev:worker"
+
+[actions.stack]
+description = "Start local Postgres and Redis"
+command = "docker compose up -d postgres redis"
+
+[actions.migrate]
+description = "Generate Prisma client and apply local migrations"
+command = "pnpm db:generate && pnpm db:migrate"
+
+[actions.seed]
+description = "Seed the demo tenant and governed placeholder records"
+command = "pnpm db:seed"

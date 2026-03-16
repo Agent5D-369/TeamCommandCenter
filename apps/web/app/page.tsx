@@ -1,0 +1,171 @@
+import Link from "next/link";
+import {
+  dashboardQueues,
+  getDemoDashboardSnapshot,
+  proposalStates
+} from "@operator-inbox/shared";
+import { getPublicRuntimeConfig, getServerRuntimeConfig } from "@operator-inbox/config";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
+
+const publicRuntime = getPublicRuntimeConfig();
+const serverRuntime = getServerRuntimeConfig();
+const demoSnapshot = getDemoDashboardSnapshot(serverRuntime.demoMode);
+
+export default function HomePage() {
+  return (
+    <main className="dashboard-shell">
+      <section
+        className={cn(
+          "glass-card mx-auto flex max-w-6xl flex-col gap-8 overflow-hidden p-8",
+          "border-white/60"
+        )}
+      >
+        <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+          <div className="space-y-3">
+            <Badge>{publicRuntime.phaseLabel}</Badge>
+            <div className="space-y-2">
+              <p className="text-sm uppercase tracking-[0.3em] text-stone-500">
+                Governed execution-capture system
+              </p>
+              <h1 className="max-w-3xl text-4xl font-semibold tracking-tight text-stone-900 md:text-6xl">
+                {publicRuntime.appName}
+              </h1>
+            </div>
+            <p className="max-w-3xl text-base leading-7 text-stone-700 md:text-lg">
+              Vault-first, approval-first orchestration for Email and Telegram intake. This
+              scaffold wires the shell, health endpoints, local runtime, and demo mode without
+              implementing business logic yet.
+            </p>
+          </div>
+
+          <div className="glass-card flex min-w-64 flex-col gap-3 p-4">
+            <div className="flex items-center justify-between text-sm text-stone-600">
+              <span>Release</span>
+              <span className="font-medium uppercase">{publicRuntime.releaseChannel}</span>
+            </div>
+            <div className="flex items-center justify-between text-sm text-stone-600">
+              <span>Version</span>
+              <span className="font-medium">{publicRuntime.appVersion}</span>
+            </div>
+            <div className="flex items-center justify-between text-sm text-stone-600">
+              <span>Demo mode</span>
+              <span className="font-medium">{serverRuntime.demoMode ? "Enabled" : "Disabled"}</span>
+            </div>
+            <div className="flex items-center justify-between text-sm text-stone-600">
+              <span>Execution target</span>
+              <span className="font-medium">{serverRuntime.appEnv}</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="dashboard-grid">
+          <Card>
+            <CardHeader>
+              <CardDescription>Approval Inbox</CardDescription>
+              <CardTitle>{demoSnapshot.approvalInbox.pendingCount} items pending</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3 text-sm text-stone-700">
+              <p>
+                ProposalItems remain reviewable and editable before any write reaches the Vault.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {proposalStates.map((state) => (
+                  <Badge key={state} variant={state === "needs_clarification" ? "warm" : "secondary"}>
+                    {state}
+                  </Badge>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardDescription>Queues</CardDescription>
+              <CardTitle>Native v1 queue topology</CardTitle>
+            </CardHeader>
+            <CardContent className="grid gap-2 text-sm text-stone-700">
+              {dashboardQueues.map((queue) => (
+                <div
+                  key={queue}
+                  className="flex items-center justify-between rounded-xl border border-stone-200/70 bg-white/70 px-3 py-2"
+                >
+                  <span>{queue}</span>
+                  <span className="font-medium">{demoSnapshot.queueDepths[queue]}</span>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardDescription>Capture Surfaces</CardDescription>
+              <CardTitle>Email-First Core</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3 text-sm text-stone-700">
+              <p>Email and Telegram are the only real capture surfaces in Phase 1.</p>
+              <ul className="space-y-2 pl-5">
+                <li>Vault Inbox forwarding / CC / BCC path</li>
+                <li>Gmail / Google Workspace read-only path</li>
+                <li>Telegram DM, full-capture, and mention-only modes</li>
+              </ul>
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="dashboard-grid">
+          <Card>
+            <CardHeader>
+              <CardDescription>Provider isolation</CardDescription>
+              <CardTitle>Abstractions committed before integrations</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2 text-sm text-stone-700">
+              <p>`ChannelAdapter` protects portal-specific capture logic.</p>
+              <p>`ProviderGateway` protects AI/runtime portability.</p>
+              <p>Both seams remain unimplemented in this scaffold by design.</p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardDescription>Health endpoints</CardDescription>
+              <CardTitle>Local runtime checks</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3 text-sm text-stone-700">
+              <div className="flex items-center justify-between rounded-xl border border-stone-200/70 bg-white/70 px-3 py-2">
+                <span>Web</span>
+                <Link className="font-medium text-emerald-800" href="/api/healthz">
+                  /api/healthz
+                </Link>
+              </div>
+              <div className="flex items-center justify-between rounded-xl border border-stone-200/70 bg-white/70 px-3 py-2">
+                <span>Readiness</span>
+                <Link className="font-medium text-emerald-800" href="/api/readyz">
+                  /api/readyz
+                </Link>
+              </div>
+              <p>Worker health is exposed separately on port {serverRuntime.workerPort}.</p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardDescription>Demo tenants</CardDescription>
+              <CardTitle>{demoSnapshot.tenantName}</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3 text-sm text-stone-700">
+              <p>
+                Demo mode exposes placeholder counts and proposal summaries without touching live
+                credentials.
+              </p>
+              <div className="rounded-xl border border-dashed border-stone-300 px-3 py-3">
+                {demoSnapshot.latestProposalSummary}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </section>
+    </main>
+  );
+}

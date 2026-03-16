@@ -1,0 +1,796 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ReleaseChannel {
+  alpha
+  stable
+}
+
+enum TenantStatus {
+  active
+  suspended
+  archived
+}
+
+enum ConfigRolloutStatus {
+  draft
+  candidate
+  active
+  rolled_back
+  archived
+}
+
+enum FeatureFlagType {
+  boolean
+  kill_switch
+  ops_preview
+}
+
+enum UserStatus {
+  active
+  invited
+  disabled
+}
+
+enum MembershipRole {
+  admin
+  operator
+  reviewer
+  viewer
+}
+
+enum QueueKey {
+  Support
+  Sales
+  Ops
+  Leadership
+}
+
+enum QueueVisibility {
+  standard
+  restricted
+}
+
+enum SourceKind {
+  email
+  telegram
+}
+
+enum SourceMode {
+  vault_inbox_forwarding
+  gmail_readonly
+  telegram_dm
+  telegram_full_capture
+  telegram_mention_only
+}
+
+enum SourceStatus {
+  active
+  paused
+  error
+  disabled
+}
+
+enum MailboxType {
+  shared
+  team
+  vault_inbox
+}
+
+enum GmailOauthReadonlyStatus {
+  not_configured
+  pending
+  connected
+  error
+  revoked
+}
+
+enum ProjectStatus {
+  active
+  archived
+}
+
+enum InteractionStatus {
+  captured
+  proposed
+  approved
+  rejected
+  needs_clarification
+  archived
+}
+
+enum InteractionDirection {
+  inbound
+  internal
+}
+
+enum ArtifactKind {
+  raw_email
+  email_attachment
+  telegram_message
+  telegram_attachment
+  transcript_placeholder
+  receipt_export
+}
+
+enum ArtifactStatus {
+  available
+  pending_transcript
+  deleted
+}
+
+enum ProposalState {
+  draft
+  pending_review
+  approved
+  rejected
+  needs_clarification
+  superseded
+}
+
+enum ProposalItemOperation {
+  create
+  update
+  delete
+  link
+  unlink
+  note
+}
+
+enum ProposalTargetType {
+  tenant_config
+  feature_flag
+  queue
+  source
+  mailbox
+  profile
+  project
+  interaction
+  artifact
+  proposal
+  task
+  decision
+  draft_reply
+  memory_card
+  system_setting
+}
+
+enum TaskStatus {
+  open
+  in_progress
+  blocked
+  completed
+  canceled
+}
+
+enum TaskPriority {
+  low
+  medium
+  high
+  critical
+}
+
+enum DecisionKind {
+  accept
+  reject
+  clarify
+  route
+  note
+}
+
+enum DraftReplyState {
+  draft
+  pending_review
+  approved
+  rejected
+  needs_clarification
+}
+
+enum MemoryCardStatus {
+  active
+  archived
+}
+
+enum MemoryCardKind {
+  operating_preference
+  fact
+  playbook
+  sizzle
+}
+
+enum EventActorType {
+  system
+  user
+  provider
+}
+
+enum SystemSettingScope {
+  system
+  tenant
+}
+
+enum ProcessingRunType {
+  ingest
+  normalize
+  proposal_generate
+  approval_apply
+  reprocess
+  retry
+  seed
+}
+
+enum ProcessingRunStatus {
+  queued
+  running
+  succeeded
+  failed
+  canceled
+  idempotent_skip
+}
+
+enum UsageMetricKey {
+  interactions_ingested
+  proposals_generated
+  proposal_items_generated
+  approvals_completed
+  artifacts_stored
+  model_tokens
+  model_requests
+}
+
+model Tenant {
+  id                     String                @id @default(cuid())
+  slug                   String                @unique
+  name                   String
+  status                 TenantStatus          @default(active)
+  releaseChannel         ReleaseChannel        @default(alpha)
+  defaultTimezone        String                @default("America/Guatemala")
+  currentConfigVersionId String?               @unique
+  createdAt              DateTime              @default(now())
+  updatedAt              DateTime              @updatedAt
+  adminUsers             AdminUser[]
+  artifacts              Artifact[]
+  decisions              Decision[]
+  draftReplies           DraftReply[]
+  eventLogs              EventLog[]
+  featureFlags           FeatureFlag[]
+  interactions           Interaction[]
+  mailboxes              Mailbox[]
+  memberships            Membership[]
+  memoryCards            MemoryCard[]
+  processingRuns         ProcessingRun[]
+  profiles               Profile[]
+  projects               Project[]
+  proposalItems          ProposalItem[]
+  proposals              Proposal[]
+  queues                 Queue[]
+  receipts               Receipt[]
+  sources                Source[]
+  systemSettings         SystemSetting[]
+  tasks                  Task[]
+  usageMeters            UsageMeter[]
+  configVersions         TenantConfigVersion[] @relation("TenantConfigVersions")
+  currentConfigVersion   TenantConfigVersion?  @relation("ActiveConfigVersion", fields: [currentConfigVersionId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+}
+
+model TenantConfigVersion {
+  id              String              @id @default(cuid())
+  tenantId        String
+  version         Int
+  schemaVersion   Int                 @default(1)
+  releaseChannel  ReleaseChannel      @default(alpha)
+  rolloutStatus   ConfigRolloutStatus @default(draft)
+  configJson      Json
+  notes           String?
+  createdByUserId String?
+  activatedAt     DateTime?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+  tenant          Tenant              @relation("TenantConfigVersions", fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  activatedFor    Tenant?             @relation("ActiveConfigVersion")
+  createdByUser   User?               @relation("ConfigCreatedByUser", fields: [createdByUserId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+
+  @@unique([tenantId, version])
+}
+
+model FeatureFlag {
+  id             String          @id @default(cuid())
+  tenantId       String
+  key            String
+  type           FeatureFlagType @default(boolean)
+  enabled        Boolean         @default(false)
+  description    String?
+  releaseChannel ReleaseChannel?
+  configJson     Json
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  deletedAt      DateTime?
+  tenant         Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@unique([tenantId, key])
+}
+
+model User {
+  id                    String                @id @default(cuid())
+  email                 String                @unique
+  fullName              String
+  status                UserStatus            @default(active)
+  createdAt             DateTime              @default(now())
+  updatedAt             DateTime              @updatedAt
+  deletedAt             DateTime?
+  adminTenancies        AdminUser[]
+  configVersionsCreated TenantConfigVersion[] @relation("ConfigCreatedByUser")
+  memberships           Membership[]
+  approvedDraftReplies  DraftReply[]          @relation("DraftReplyApprovedByUser")
+  createdDecisions      Decision[]
+  createdDraftReplies   DraftReply[]          @relation("DraftReplyCreatedByUser")
+  memoryCardsCreated    MemoryCard[]
+  ownedTasks            Task[]                @relation("TaskOwner")
+  proposalsReviewed     Proposal[]            @relation("ProposalReviewedByUser")
+}
+
+model AdminUser {
+  id         String   @id @default(cuid())
+  tenantId   String
+  userId     String
+  title      String?
+  isPrimary  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  deletedAt  DateTime?
+  tenant     Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@unique([tenantId, userId])
+}
+
+model Membership {
+  id             String         @id @default(cuid())
+  tenantId       String
+  userId         String
+  role           MembershipRole
+  queueScopeJson Json
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  deletedAt      DateTime?
+  tenant         Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@unique([tenantId, userId])
+}
+
+model Queue {
+  id           String          @id @default(cuid())
+  tenantId     String
+  key          QueueKey
+  name         String
+  description  String?
+  visibility   QueueVisibility @default(standard)
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  deletedAt    DateTime?
+  tenant       Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  interactions Interaction[]
+  mailboxes    Mailbox[]
+  projects     Project[]
+  sources      Source[]
+  tasks        Task[]
+
+  @@unique([tenantId, key])
+}
+
+model Source {
+  id                 String        @id @default(cuid())
+  tenantId           String
+  queueId            String?
+  kind               SourceKind
+  mode               SourceMode
+  status             SourceStatus  @default(active)
+  displayName        String
+  allowedUserIdsJson Json
+  configJson         Json
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+  deletedAt          DateTime?
+  tenant             Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  queue              Queue?        @relation(fields: [queueId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  mailbox            Mailbox?      @relation("MailboxPrimarySource")
+  artifacts          Artifact[]
+  interactions       Interaction[]
+  processingRuns     ProcessingRun[]
+
+  @@index([tenantId, kind, mode])
+}
+
+model Mailbox {
+  id                       String                    @id @default(cuid())
+  tenantId                 String
+  sourceId                 String?                   @unique
+  queueId                  String?
+  name                     String
+  emailAddress             String
+  mailboxType              MailboxType
+  vaultInboxRoute          String
+  gmailOauthReadonlyStatus GmailOauthReadonlyStatus  @default(not_configured)
+  routingRulesJson         Json
+  captureRulesJson         Json
+  isDefault                Boolean                   @default(false)
+  createdAt                DateTime                  @default(now())
+  updatedAt                DateTime                  @updatedAt
+  deletedAt                DateTime?
+  tenant                   Tenant                    @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  source                   Source?                   @relation("MailboxPrimarySource", fields: [sourceId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  queue                    Queue?                    @relation(fields: [queueId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  artifacts                Artifact[]
+  interactions             Interaction[]
+  processingRuns           ProcessingRun[]
+
+  @@unique([tenantId, emailAddress])
+}
+
+model Profile {
+  id             String        @id @default(cuid())
+  tenantId       String
+  displayName    String
+  email          String?
+  telegramHandle String?
+  phone          String?
+  notes          String?
+  metadataJson   Json
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  deletedAt      DateTime?
+  tenant         Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  interactions   Interaction[]
+
+  @@index([tenantId, email])
+  @@index([tenantId, telegramHandle])
+}
+
+model Project {
+  id           String        @id @default(cuid())
+  tenantId     String
+  queueId      String?
+  name         String
+  slug         String
+  description  String?
+  status       ProjectStatus @default(active)
+  metadataJson Json
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  deletedAt    DateTime?
+  tenant       Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  queue        Queue?        @relation(fields: [queueId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  interactions Interaction[]
+  tasks        Task[]
+
+  @@unique([tenantId, slug])
+}
+
+model Interaction {
+  id                    String               @id @default(cuid())
+  tenantId              String
+  sourceId              String
+  mailboxId             String?
+  queueId               String?
+  projectId             String?
+  profileId             String?
+  inboundEventKey       String
+  idempotencyKey        String
+  direction             InteractionDirection @default(inbound)
+  status                InteractionStatus    @default(captured)
+  externalThreadId      String?
+  externalMessageId     String?
+  sourceThreadKey       String?
+  subject               String?
+  normalizedText        String?
+  summary               String?
+  sourceReceivedAt      DateTime?
+  occurredAt            DateTime?
+  sourceIdentifiersJson Json
+  metadataJson          Json
+  createdAt             DateTime             @default(now())
+  updatedAt             DateTime             @updatedAt
+  deletedAt             DateTime?
+  tenant                Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  source                Source               @relation(fields: [sourceId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  mailbox               Mailbox?             @relation(fields: [mailboxId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  queue                 Queue?               @relation(fields: [queueId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  project               Project?             @relation(fields: [projectId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  profile               Profile?             @relation(fields: [profileId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  artifacts             Artifact[]
+  decisions             Decision[]
+  draftReplies          DraftReply[]
+  memoryCards           MemoryCard[]
+  processingRuns        ProcessingRun[]
+  proposals             Proposal[]
+  receipts              Receipt[]
+  tasks                 Task[]
+
+  @@unique([tenantId, inboundEventKey])
+  @@unique([tenantId, idempotencyKey])
+  @@index([tenantId, status, createdAt])
+}
+
+model Artifact {
+  id             String         @id @default(cuid())
+  tenantId       String
+  interactionId  String?
+  sourceId       String?
+  mailboxId      String?
+  kind           ArtifactKind
+  status         ArtifactStatus @default(available)
+  storageKey     String?
+  publicUrl      String?
+  contentType    String?
+  fileName       String?
+  sizeBytes      Int?
+  sha256         String?
+  sourceExcerpt  String?
+  transcriptText String?
+  metadataJson   Json
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  deletedAt      DateTime?
+  tenant         Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  interaction    Interaction?   @relation(fields: [interactionId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  source         Source?        @relation(fields: [sourceId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  mailbox        Mailbox?       @relation(fields: [mailboxId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  receipts       Receipt[]
+
+  @@index([tenantId, kind, createdAt])
+}
+
+model Proposal {
+  id               String         @id @default(cuid())
+  tenantId         String
+  interactionId    String
+  originRunId      String?
+  state            ProposalState  @default(draft)
+  summary          String
+  rationale        String?
+  patchSetJson     Json
+  riskScore        Float          @default(0)
+  qualityScore     Float          @default(0)
+  providerKey      String?
+  modelKey         String?
+  reviewedByUserId String?
+  reviewedAt       DateTime?
+  decisionSummary  String?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  deletedAt        DateTime?
+  tenant           Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  interaction      Interaction    @relation(fields: [interactionId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  originRun        ProcessingRun? @relation("ProposalOriginRun", fields: [originRunId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  reviewedByUser   User?          @relation("ProposalReviewedByUser", fields: [reviewedByUserId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  decisions        Decision[]
+  draftReplies     DraftReply[]
+  items            ProposalItem[]
+  processingRuns   ProcessingRun[] @relation("ProcessingRunProposal")
+
+  @@index([tenantId, state, createdAt])
+}
+
+model ProposalItem {
+  id           String                @id @default(cuid())
+  tenantId     String
+  proposalId   String
+  operation    ProposalItemOperation
+  targetType   ProposalTargetType
+  targetId     String?
+  title        String
+  description  String?
+  patchJson    Json
+  state        ProposalState         @default(draft)
+  riskScore    Float                 @default(0)
+  qualityScore Float                 @default(0)
+  createdAt    DateTime              @default(now())
+  updatedAt    DateTime              @updatedAt
+  deletedAt    DateTime?
+  tenant       Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  proposal     Proposal              @relation(fields: [proposalId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  decisions    Decision[]
+  receipts     Receipt[]
+  tasks        Task[]
+
+  @@index([tenantId, targetType, state])
+}
+
+model Receipt {
+  id                    String       @id @default(cuid())
+  tenantId              String
+  proposalItemId        String
+  interactionId         String?
+  artifactId            String?
+  sourceExcerpt         String?
+  sourceIdentifiersJson Json
+  artifactLink          String?
+  threadMetadataJson    Json
+  messageMetadataJson   Json
+  createdAt             DateTime     @default(now())
+  tenant                Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  proposalItem          ProposalItem @relation(fields: [proposalItemId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  interaction           Interaction? @relation(fields: [interactionId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  artifact              Artifact?    @relation(fields: [artifactId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  decisions             Decision[]
+
+  @@index([tenantId, createdAt])
+}
+
+model Task {
+  id             String       @id @default(cuid())
+  tenantId       String
+  queueId        String?
+  projectId      String?
+  ownerUserId    String?
+  interactionId  String?
+  proposalItemId String?
+  title          String
+  description    String?
+  status         TaskStatus   @default(open)
+  priority       TaskPriority @default(medium)
+  dueAt          DateTime?
+  completedAt    DateTime?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  deletedAt      DateTime?
+  tenant         Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  queue          Queue?       @relation(fields: [queueId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  project        Project?     @relation(fields: [projectId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  owner          User?        @relation("TaskOwner", fields: [ownerUserId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  interaction    Interaction? @relation(fields: [interactionId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  proposalItem   ProposalItem? @relation(fields: [proposalItemId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+
+  @@index([tenantId, status, dueAt])
+}
+
+model Decision {
+  id              String        @id @default(cuid())
+  tenantId        String
+  interactionId   String?
+  receiptId       String?
+  proposalId      String?
+  proposalItemId  String?
+  createdByUserId String?
+  kind            DecisionKind
+  wording         String
+  confidence      Float
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  deletedAt       DateTime?
+  tenant          Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  interaction     Interaction?  @relation(fields: [interactionId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  receipt         Receipt?      @relation(fields: [receiptId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  proposal        Proposal?     @relation(fields: [proposalId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  proposalItem    ProposalItem? @relation(fields: [proposalItemId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  createdByUser   User?         @relation(fields: [createdByUserId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+
+  @@index([tenantId, kind, createdAt])
+}
+
+model DraftReply {
+  id               String          @id @default(cuid())
+  tenantId         String
+  interactionId    String
+  proposalId       String?
+  createdByUserId  String?
+  approvedByUserId String?
+  approvalState    DraftReplyState @default(draft)
+  subject          String?
+  bodyText         String
+  copyOnlyMode     Boolean         @default(true)
+  approvedAt       DateTime?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+  deletedAt        DateTime?
+  tenant           Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  interaction      Interaction     @relation(fields: [interactionId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  proposal         Proposal?       @relation(fields: [proposalId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  createdByUser    User?           @relation("DraftReplyCreatedByUser", fields: [createdByUserId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  approvedByUser   User?           @relation("DraftReplyApprovedByUser", fields: [approvedByUserId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+
+  @@index([tenantId, approvalState, createdAt])
+}
+
+model MemoryCard {
+  id                  String           @id @default(cuid())
+  tenantId            String
+  sourceInteractionId String?
+  createdByUserId     String?
+  title               String
+  body                String
+  kind                MemoryCardKind
+  status              MemoryCardStatus @default(active)
+  curatedOnly         Boolean          @default(true)
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+  deletedAt           DateTime?
+  tenant              Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  sourceInteraction   Interaction?     @relation(fields: [sourceInteractionId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  createdByUser       User?            @relation(fields: [createdByUserId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+
+  @@index([tenantId, kind, status])
+}
+
+model EventLog {
+  id          String         @id @default(cuid())
+  tenantId    String
+  entityType  String
+  entityId    String
+  eventType   String
+  actorType   EventActorType
+  actorUserId String?
+  payloadJson Json
+  occurredAt  DateTime       @default(now())
+  createdAt   DateTime       @default(now())
+  tenant      Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([tenantId, entityType, entityId, createdAt])
+}
+
+model SystemSetting {
+  id          String             @id @default(cuid())
+  tenantId    String?
+  scope       SystemSettingScope
+  key         String
+  valueJson   Json
+  description String?
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+  deletedAt   DateTime?
+  tenant      Tenant?            @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@unique([scope, key, tenantId])
+}
+
+model ProcessingRun {
+  id             String              @id @default(cuid())
+  tenantId       String
+  sourceId       String?
+  mailboxId      String?
+  interactionId  String?
+  proposalId     String?
+  runType        ProcessingRunType
+  status         ProcessingRunStatus @default(queued)
+  idempotencyKey String
+  attempt        Int                 @default(1)
+  errorCode      String?
+  errorMessage   String?
+  inputJson      Json
+  outputJson     Json
+  startedAt      DateTime?
+  finishedAt     DateTime?
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  tenant         Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  source         Source?             @relation(fields: [sourceId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  mailbox        Mailbox?            @relation(fields: [mailboxId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  interaction    Interaction?        @relation(fields: [interactionId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  proposal       Proposal?           @relation("ProcessingRunProposal", fields: [proposalId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  originatedProposals Proposal[]     @relation("ProposalOriginRun")
+
+  @@unique([tenantId, idempotencyKey])
+  @@index([tenantId, runType, status, createdAt])
+}
+
+model UsageMeter {
+  id          String         @id @default(cuid())
+  tenantId    String
+  metricKey   UsageMetricKey
+  periodStart DateTime
+  periodEnd   DateTime
+  counter     BigInt         @default(0)
+  unit        String         @default("count")
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  tenant      Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@unique([tenantId, metricKey, periodStart, periodEnd])
+}
