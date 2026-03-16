@@ -1,6 +1,12 @@
 import type { PrismaClient } from "@prisma/client";
 import type { Proposal, ProposalProviderInput, ProposalProviderOutput } from "@operator-inbox/shared";
-import { providerOutputSchema } from "@operator-inbox/shared";
+import {
+  createDefaultKnowledgeBase,
+  createDefaultTenantPreferences,
+  knowledgeBaseStateSchema,
+  providerOutputSchema,
+  tenantPreferencesSchema
+} from "@operator-inbox/shared";
 import {
   mapArtifact,
   mapInteraction,
@@ -104,6 +110,10 @@ async function buildProviderInput(
       defaultTimezone: interaction.tenant.defaultTimezone,
       releaseChannel: interaction.tenant.releaseChannel
     },
+    operatorPreferences: tenantPreferencesSchema.parse(
+      interaction.tenant.systemSettings.find((setting) => setting.key === "tenant_preferences")?.valueJson ??
+        createDefaultTenantPreferences(interaction.tenant.name, interaction.tenant.defaultTimezone)
+    ),
     vaultContext: {
       tenantConfigVersion: interaction.tenant.currentConfigVersion
         ? mapTenantConfigVersion(interaction.tenant.currentConfigVersion)
@@ -113,7 +123,20 @@ async function buildProviderInput(
     },
     knowledgeContext: {
       memoryCards: interaction.tenant.memoryCards.map(mapMemoryCard),
-      relatedInteractions: relatedInteractions.map(mapInteraction)
+      relatedInteractions: relatedInteractions.map(mapInteraction),
+      knowledgeBaseEntries: knowledgeBaseStateSchema.parse(
+        interaction.tenant.systemSettings.find((setting) => setting.key === "tenant_knowledge_base")?.valueJson ??
+          createDefaultKnowledgeBase(interaction.tenant.name)
+      ).entries.filter((entry) => entry.status === "active"),
+      routingHints: Object.entries(
+        tenantPreferencesSchema.parse(
+          interaction.tenant.systemSettings.find((setting) => setting.key === "tenant_preferences")?.valueJson ??
+            createDefaultTenantPreferences(interaction.tenant.name, interaction.tenant.defaultTimezone)
+        ).defaultQueueMappings
+      ).map(([channel, defaultQueue]) => ({
+        channel,
+        defaultQueue
+      }))
     }
   };
 }

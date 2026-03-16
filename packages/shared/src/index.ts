@@ -5,4 +5,5 @@ export * from "./mail-intake";
 export * from "./onboarding";
 export * from "./proposal-engine";
 export * from "./telegram-portal";
+export * from "./tenant-preferences";
 export * from "./vault-views";

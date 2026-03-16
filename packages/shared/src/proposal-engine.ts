@@ -4,9 +4,11 @@ import {
   interactionSchema,
   memoryCardSchema,
   profileSchema,
+  queueKeySchema,
   systemSettingSchema,
   tenantConfigVersionSchema
 } from "./domain";
+import { knowledgeBaseEntrySchema, tenantPreferencesSchema } from "./tenant-preferences";
 
 export const proposalCategorySchema = z.enum([
   "task_suggestion",
@@ -78,6 +80,22 @@ export const providerInputSchema = z.object({
   interaction: interactionSchema,
   artifacts: z.array(artifactSchema),
   tenantPrefs: z.record(z.string(), z.unknown()),
+  operatorPreferences: tenantPreferencesSchema.default({
+    teamName: "Unknown team",
+    defaultQueueMappings: {},
+    urgencyRules: [],
+    followUpDefaults: [],
+    draftTonePreferences: [],
+    draftVsFlagOnlyRules: [],
+    approvalStrictness: "human_required_with_batching",
+    timezone: "America/Guatemala",
+    businessHours: {
+      weekdays: ["Mon", "Tue", "Wed", "Thu", "Fri"],
+      startHour: 8,
+      endHour: 18
+    },
+    teamOperatingCharter: null
+  }),
   vaultContext: z.object({
     tenantConfigVersion: tenantConfigVersionSchema.nullish(),
     relevantProfiles: z.array(profileSchema),
@@ -85,7 +103,14 @@ export const providerInputSchema = z.object({
   }),
   knowledgeContext: z.object({
     memoryCards: z.array(memoryCardSchema),
-    relatedInteractions: z.array(interactionSchema)
+    relatedInteractions: z.array(interactionSchema),
+    knowledgeBaseEntries: z.array(knowledgeBaseEntrySchema).default([]),
+    routingHints: z.array(
+      z.object({
+        channel: z.string(),
+        defaultQueue: queueKeySchema
+      })
+    ).default([])
   })
 });
 

@@ -1,5 +1,6 @@
 import { PrismaClient, type Prisma } from "@prisma/client";
 import { getServerRuntimeConfig } from "@operator-inbox/config";
+import { createDefaultKnowledgeBase, createDefaultTenantPreferences } from "@operator-inbox/shared";
 
 const prisma = new PrismaClient();
 const runtime = getServerRuntimeConfig();
@@ -900,6 +901,30 @@ async function main() {
           notes: "Seeded linked user"
         }
       ])
+    }
+  });
+
+  await prisma.systemSetting.create({
+    data: {
+      tenantId: tenant.id,
+      scope: "tenant",
+      key: "tenant_preferences",
+      description: "Seeded operator preferences for proposal quality and routing.",
+      valueJson: toJson(
+        createDefaultTenantPreferences(tenant.name, runtime.defaultTimezone) as unknown as Prisma.InputJsonValue
+      )
+    }
+  });
+
+  await prisma.systemSetting.create({
+    data: {
+      tenantId: tenant.id,
+      scope: "tenant",
+      key: "tenant_knowledge_base",
+      description: "Seeded tenant KB entries for provider context.",
+      valueJson: toJson(
+        createDefaultKnowledgeBase(tenant.name) as unknown as Prisma.InputJsonValue
+      )
     }
   });
 

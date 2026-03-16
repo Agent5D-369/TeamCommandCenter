@@ -47,9 +47,11 @@ export function createMockProposalProvider(): ProviderGateway {
           : [];
 
       return providerOutputSchema.parse({
-        summary: input.interaction.summary ?? `Proposal generated for ${input.interaction.subject ?? "interaction"}.`,
+        summary:
+          input.interaction.summary ??
+          `Proposal generated for ${input.interaction.subject ?? "interaction"} for ${input.operatorPreferences.teamName}.`,
         confidence: 0.78,
-        rationaleSummary: "Mock provider synthesized a governed patch set from the captured interaction.",
+        rationaleSummary: `Mock provider synthesized a governed patch set using ${input.operatorPreferences.approvalStrictness} approval rules and ${input.knowledgeContext.knowledgeBaseEntries.length} KB reference(s).`,
         extractedEntities: [
           {
             type: "person",
@@ -82,7 +84,7 @@ export function createMockProposalProvider(): ProviderGateway {
               category === "draft_reply_suggestion"
                 ? {
                     subject: `Re: ${input.interaction.subject ?? "Follow-up"}`,
-                    bodyText: "Draft a reviewable response for approval."
+                    bodyText: `Draft a ${input.operatorPreferences.draftTonePreferences.join(", ") || "reviewable"} response for approval.`
                   }
                 : category === "ignore_recommendation"
                   ? {
@@ -143,7 +145,7 @@ export function createMockProposalProvider(): ProviderGateway {
             ? {
                 subject: `Re: ${input.interaction.subject ?? "Follow-up"}`,
                 bodyText:
-                  "Copy-only draft reply suggestion. Human approval is required before any outbound use.",
+                  `Copy-only draft reply suggestion in ${input.operatorPreferences.draftTonePreferences.join(", ") || "neutral"} tone. Human approval is required before any outbound use.`,
                 confidence: 0.73,
                 rationaleSummary: "Mock provider suggested a copy-only draft reply for approval.",
                 riskFlags: [],
