@@ -3,6 +3,7 @@ import type { Proposal, ProposalState, Receipt } from "@operator-inbox/shared";
 import { mapProposal, mapReceipt } from "../mappers";
 
 type CreateProposalItemInput = {
+  category?: string;
   operation:
     | "create"
     | "update"
@@ -33,6 +34,11 @@ type CreateProposalItemInput = {
   state?: ProposalState;
   riskScore?: number;
   qualityScore?: number;
+  confidence?: number;
+  rationaleSummary?: string | null;
+  extractedEntities?: Array<Record<string, unknown>>;
+  riskFlags?: Array<Record<string, unknown>>;
+  generatedAt?: string;
   receipts: Array<{
     interactionId?: string | null;
     artifactId?: string | null;
@@ -53,6 +59,10 @@ type CreateProposalPatchSetInput = {
   patchSetJson: Record<string, unknown>;
   riskScore?: number;
   qualityScore?: number;
+  confidence?: number;
+  extractedEntities?: Array<Record<string, unknown>>;
+  riskReasons?: Array<Record<string, unknown>>;
+  generatedAt?: string;
   providerKey?: string | null;
   modelKey?: string | null;
   items: CreateProposalItemInput[];
@@ -72,7 +82,13 @@ export function createProposalRepository(prisma: PrismaClient) {
           state: "pending_review",
           summary: input.summary,
           rationale: input.rationale ?? null,
-          patchSetJson: toJson(input.patchSetJson),
+          patchSetJson: toJson({
+            ...input.patchSetJson,
+            confidence: input.confidence ?? null,
+            extractedEntities: input.extractedEntities ?? [],
+            riskReasons: input.riskReasons ?? [],
+            generatedAt: input.generatedAt ?? new Date().toISOString()
+          }),
           riskScore: input.riskScore ?? 0,
           qualityScore: input.qualityScore ?? 0,
           providerKey: input.providerKey ?? null,
@@ -90,7 +106,15 @@ export function createProposalRepository(prisma: PrismaClient) {
             targetId: item.targetId ?? null,
             title: item.title,
             description: item.description ?? null,
-            patchJson: toJson(item.patchJson),
+            patchJson: toJson({
+              category: item.category ?? null,
+              ...item.patchJson,
+              confidence: item.confidence ?? null,
+              rationaleSummary: item.rationaleSummary ?? null,
+              extractedEntities: item.extractedEntities ?? [],
+              riskFlags: item.riskFlags ?? [],
+              generatedAt: item.generatedAt ?? new Date().toISOString()
+            }),
             state: item.state ?? "pending_review",
             riskScore: item.riskScore ?? 0,
             qualityScore: item.qualityScore ?? 0

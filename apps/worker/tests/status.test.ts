@@ -8,7 +8,10 @@ describe("worker status", () => {
         appEnv: "local",
         appVersion: "0.1.0-dev",
         releaseChannel: "alpha",
-        demoMode: true
+        demoMode: true,
+        proposalRunsProcessed: 3,
+        lastProposalRunAt: "2026-03-16T12:00:00.000Z",
+        lastError: null
       }).service
     ).toBe("worker");
   });

@@ -42,3 +42,7 @@ command = "pnpm mail:simulate"
 [actions.telegram_simulate]
 description = "Run the fixture-driven Telegram Portal simulator"
 command = "pnpm telegram:simulate"
+
+[actions.proposal_process]
+description = "Generate proposals for seeded interactions"
+command = "pnpm proposal:process-seeded"

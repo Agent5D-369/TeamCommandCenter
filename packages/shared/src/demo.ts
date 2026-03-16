@@ -5,6 +5,9 @@ export type WorkerStatusInput = {
   appEnv: string;
   releaseChannel: string;
   demoMode: boolean;
+  proposalRunsProcessed?: number;
+  lastProposalRunAt?: string | null;
+  lastError?: string | null;
 };
 
 export function buildWorkerStatus(input: WorkerStatusInput) {

@@ -1,0 +1,52 @@
+[
+  {
+    "caseId": "support-export-followup",
+    "description": "Support email asking for onboarding export steps and follow-up.",
+    "input": {
+      "interaction": {
+        "id": "interaction_1",
+        "tenantId": "tenant_1",
+        "sourceId": "source_1",
+        "mailboxId": "mailbox_1",
+        "queueId": "queue_1",
+        "projectId": null,
+        "profileId": "profile_1",
+        "inboundEventKey": "email:thread-1:message-1",
+        "idempotencyKey": "email:interaction-1",
+        "direction": "inbound",
+        "status": "captured",
+        "externalThreadId": "thread-1",
+        "externalMessageId": "message-1",
+        "sourceThreadKey": "thread-1",
+        "subject": "Need support with onboarding exports",
+        "normalizedText": "Customer needs onboarding export steps and asks for a follow-up response.",
+        "summary": null,
+        "sourceReceivedAt": "2026-03-16T12:00:00.000Z",
+        "occurredAt": "2026-03-16T11:59:00.000Z",
+        "sourceIdentifiersJson": {
+          "messageId": "message-1"
+        },
+        "metadataJson": {
+          "channel": "email"
+        },
+        "createdAt": "2026-03-16T12:00:00.000Z",
+        "updatedAt": "2026-03-16T12:00:00.000Z",
+        "deletedAt": null
+      },
+      "artifacts": [],
+      "tenantPrefs": {
+        "defaultTimezone": "America/Guatemala"
+      },
+      "vaultContext": {
+        "tenantConfigVersion": null,
+        "relevantProfiles": [],
+        "systemSettings": []
+      },
+      "knowledgeContext": {
+        "memoryCards": [],
+        "relatedInteractions": []
+      }
+    },
+    "expectedCategories": ["task_suggestion"]
+  }
+]

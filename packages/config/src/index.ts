@@ -15,6 +15,9 @@ const environmentSchema = z.object({
   WORKER_PORT: z.coerce.number().int().positive().default(4000),
   DATABASE_URL: z.string().min(1).default("postgresql://postgres:postgres@localhost:5432/operator_inbox"),
   REDIS_URL: z.string().min(1).default("redis://localhost:6379"),
+  OPENAI_API_KEY: z.string().optional(),
+  OPENAI_BASE_URL: z.string().default("https://api.openai.com/v1"),
+  OPENAI_MODEL: z.string().default("gpt-4.1-mini"),
   NEXT_PUBLIC_APP_NAME: z.string().default("QuickLaunch Team Command Center"),
   NEXT_PUBLIC_PHASE_LABEL: z.string().default("Email-First Core"),
   NEXT_PUBLIC_APP_VERSION: z.string().default("0.1.0-dev"),
@@ -45,6 +48,9 @@ export function getServerRuntimeConfig(rawEnvironment: NodeJS.ProcessEnv = proce
     workerPort: environment.WORKER_PORT,
     databaseUrl: environment.DATABASE_URL,
     redisUrl: environment.REDIS_URL,
+    openaiApiKey: environment.OPENAI_API_KEY,
+    openaiBaseUrl: environment.OPENAI_BASE_URL,
+    openaiModel: environment.OPENAI_MODEL,
     seedDemoMode: environment.SEED_DEMO_MODE
   };
 }

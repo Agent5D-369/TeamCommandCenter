@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@operator-inbox/config": "workspace:*",
+    "@operator-inbox/db": "workspace:*",
     "@operator-inbox/shared": "workspace:*"
   },
   "devDependencies": {
