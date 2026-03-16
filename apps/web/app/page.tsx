@@ -145,6 +145,15 @@ export default function HomePage() {
                   /api/readyz
                 </Link>
               </div>
+              <div className="flex items-center justify-between rounded-xl border border-stone-200/70 bg-white/70 px-3 py-2">
+                <span>Ops Admin Wizard</span>
+                <Link
+                  className="font-medium text-emerald-800"
+                  href="/ops-admin-wizard?tenant=quicklaunch-demo"
+                >
+                  /ops-admin-wizard
+                </Link>
+              </div>
               <p>Worker health is exposed separately on port {serverRuntime.workerPort}.</p>
             </CardContent>
           </Card>

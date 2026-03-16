@@ -5,3 +5,5 @@ export * from "./repositories/interaction-repository";
 export * from "./repositories/processing-run-repository";
 export * from "./repositories/proposal-repository";
 export * from "./services/governed-change-pipeline";
+export * from "./services/ops-admin-wizard";
+export * from "./services/tenant-provisioning";

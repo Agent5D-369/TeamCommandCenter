@@ -15,7 +15,8 @@
     "db:migrate": "pnpm --filter @operator-inbox/db db:migrate",
     "db:migrate:deploy": "pnpm --filter @operator-inbox/db db:migrate:deploy",
     "db:push": "pnpm --filter @operator-inbox/db db:push",
-    "db:seed": "pnpm --filter @operator-inbox/db db:seed"
+    "db:seed": "pnpm --filter @operator-inbox/db db:seed",
+    "tenant:provision": "pnpm --filter @operator-inbox/db exec tsx ../../scripts/provision-tenant.ts"
   },
   "devDependencies": {
     "@eslint/js": "^9.21.0",
@@ -23,6 +24,7 @@
     "eslint": "^9.21.0",
     "globals": "^16.0.0",
     "prettier": "^3.5.3",
+    "tsx": "^4.19.3",
     "turbo": "^2.4.4",
     "typescript": "^5.8.2",
     "typescript-eslint": "^8.25.0"

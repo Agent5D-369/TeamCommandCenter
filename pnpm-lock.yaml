@@ -23,6 +23,9 @@ importers:
       prettier:
         specifier: ^3.5.3
         version: 3.8.1
+      tsx:
+        specifier: ^4.19.3
+        version: 4.21.0
       turbo:
         specifier: ^2.4.4
         version: 2.8.17
@@ -38,6 +41,9 @@ importers:
       '@operator-inbox/config':
         specifier: workspace:*
         version: link:../../packages/config
+      '@operator-inbox/db':
+        specifier: workspace:*
+        version: link:../../packages/db
       '@operator-inbox/shared':
         specifier: workspace:*
         version: link:../../packages/shared

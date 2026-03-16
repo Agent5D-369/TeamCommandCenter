@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@operator-inbox/config": "workspace:*",
+    "@operator-inbox/db": "workspace:*",
     "@operator-inbox/shared": "workspace:*",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

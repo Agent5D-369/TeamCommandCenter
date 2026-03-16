@@ -30,3 +30,7 @@ command = "pnpm db:generate && pnpm db:migrate"
 [actions.seed]
 description = "Seed the demo tenant and governed placeholder records"
 command = "pnpm db:seed"
+
+[actions.provision]
+description = "Provision a tenant bootstrap with safe defaults"
+command = "pnpm tenant:provision"
