@@ -305,6 +305,12 @@ async function main() {
         displayName: "Morgan Lee",
         email: "morgan@vendor.example",
         telegramHandle: null
+      },
+      {
+        displayName: "Jordan Rivera Alt",
+        email: "jordan+ops@client.example",
+        telegramHandle: "@jordr",
+        phone: "+1-555-0139"
       }
     ].map((profile) =>
       prisma.profile.create({
@@ -313,6 +319,7 @@ async function main() {
           displayName: profile.displayName,
           email: profile.email,
           telegramHandle: profile.telegramHandle,
+          phone: "phone" in profile ? profile.phone ?? null : null,
           metadataJson: {
             seeded: true
           }
@@ -645,27 +652,28 @@ async function main() {
     }
   });
 
+  const supportReceipt = await prisma.receipt.create({
+    data: {
+      tenantId: tenant.id,
+      proposalItemId: firstTaskItem.id,
+      interactionId: interactions[0]!.id,
+      artifactId: artifacts[0]!.id,
+      sourceExcerpt: "Need help exporting the onboarding checklist for our new hires.",
+      sourceIdentifiersJson: toJson({
+        threadId: "thread-1001",
+        messageId: "message-1"
+      }),
+      artifactLink: artifacts[0]!.storageKey,
+      threadMetadataJson: toJson({
+        mailbox: mailbox.emailAddress
+      }),
+      messageMetadataJson: toJson({
+        from: "avery@prospect.example"
+      })
+    }
+  });
+
   await Promise.all([
-    prisma.receipt.create({
-      data: {
-        tenantId: tenant.id,
-        proposalItemId: firstTaskItem.id,
-        interactionId: interactions[0]!.id,
-        artifactId: artifacts[0]!.id,
-        sourceExcerpt: "Need help exporting the onboarding checklist for our new hires.",
-        sourceIdentifiersJson: toJson({
-          threadId: "thread-1001",
-          messageId: "message-1"
-        }),
-        artifactLink: artifacts[0]!.storageKey,
-        threadMetadataJson: toJson({
-          mailbox: mailbox.emailAddress
-        }),
-        messageMetadataJson: toJson({
-          from: "avery@prospect.example"
-        })
-      }
-    }),
     prisma.receipt.create({
       data: {
         tenantId: tenant.id,
@@ -795,6 +803,64 @@ async function main() {
     }
   });
 
+  const seededTask = await prisma.task.create({
+    data: {
+      tenantId: tenant.id,
+      queueId: supportQueue?.id ?? null,
+      projectId: project.id,
+      ownerUserId: adminUser.id,
+      interactionId: interactions[0]!.id,
+      proposalItemId: firstTaskItem.id,
+      title: "Send onboarding export steps",
+      description: "Approved demo task linked to the originating interaction and receipt chain.",
+      status: "open",
+      priority: "high",
+      dueAt: new Date(Date.now() + 24 * 60 * 60 * 1000)
+    }
+  });
+
+  const seededSalesTask = await prisma.task.create({
+    data: {
+      tenantId: tenant.id,
+      queueId: queues.find((queue) => queue.key === "Sales")?.id ?? null,
+      projectId: project.id,
+      ownerUserId: adminUser.id,
+      interactionId: interactions[2]!.id,
+      proposalItemId: salesTaskItem.id,
+      title: "Prepare rollout packaging walkthrough",
+      description: "Personal filtered view should show this for the seeded admin.",
+      status: "in_progress",
+      priority: "medium",
+      dueAt: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000)
+    }
+  });
+
+  const seededDecision = await prisma.decision.create({
+    data: {
+      tenantId: tenant.id,
+      interactionId: interactions[0]!.id,
+      receiptId: supportReceipt.id,
+      proposalId: proposals[0]!.id,
+      createdByUserId: adminUser.id,
+      kind: "note",
+      wording: "Provide onboarding export steps and confirm timeline in the approved reply.",
+      confidence: 0.86
+    }
+  });
+
+  await prisma.memoryCard.create({
+    data: {
+      tenantId: tenant.id,
+      sourceInteractionId: interactions[3]!.id,
+      createdByUserId: adminUser.id,
+      title: "Renewals contact handling",
+      body: "Curated summary: contact updates should stay source-backed and approval-first.",
+      kind: "playbook",
+      status: "active",
+      curatedOnly: true
+    }
+  });
+
   await prisma.systemSetting.create({
     data: {
       tenantId: tenant.id,
@@ -888,6 +954,36 @@ async function main() {
         actorType: "system",
         payloadJson: toJson({
           status: proposals[4]!.state
+        })
+      },
+      {
+        tenantId: tenant.id,
+        entityType: "task",
+        entityId: seededTask.id,
+        eventType: "task.seeded",
+        actorType: "system",
+        payloadJson: toJson({
+          queue: "Support"
+        })
+      },
+      {
+        tenantId: tenant.id,
+        entityType: "task",
+        entityId: seededSalesTask.id,
+        eventType: "task.seeded",
+        actorType: "system",
+        payloadJson: toJson({
+          queue: "Sales"
+        })
+      },
+      {
+        tenantId: tenant.id,
+        entityType: "decision",
+        entityId: seededDecision.id,
+        eventType: "decision.seeded",
+        actorType: "system",
+        payloadJson: toJson({
+          confidence: seededDecision.confidence
         })
       }
     ]

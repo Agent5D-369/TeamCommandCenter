@@ -29,3 +29,4 @@ export * from "./services/telegram-portal/channel-adapter";
 export * from "./services/telegram-portal/telegram-admin-service";
 export * from "./services/telegram-portal/telegram-channel-adapter";
 export * from "./services/telegram-portal/telegram-ingestion-service";
+export * from "./services/vault/vault-service";

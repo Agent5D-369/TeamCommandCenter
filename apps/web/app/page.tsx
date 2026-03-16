@@ -170,6 +170,36 @@ export default function HomePage() {
                 </Link>
               </div>
               <div className="flex items-center justify-between rounded-xl border border-stone-200/70 bg-white/70 px-3 py-2">
+                <span>Tasks</span>
+                <Link className="font-medium text-emerald-800" href="/tasks?tenant=quicklaunch-demo">
+                  /tasks
+                </Link>
+              </div>
+              <div className="flex items-center justify-between rounded-xl border border-stone-200/70 bg-white/70 px-3 py-2">
+                <span>Decisions</span>
+                <Link className="font-medium text-emerald-800" href="/decisions?tenant=quicklaunch-demo">
+                  /decisions
+                </Link>
+              </div>
+              <div className="flex items-center justify-between rounded-xl border border-stone-200/70 bg-white/70 px-3 py-2">
+                <span>Profiles</span>
+                <Link className="font-medium text-emerald-800" href="/profiles?tenant=quicklaunch-demo">
+                  /profiles
+                </Link>
+              </div>
+              <div className="flex items-center justify-between rounded-xl border border-stone-200/70 bg-white/70 px-3 py-2">
+                <span>Search</span>
+                <Link className="font-medium text-emerald-800" href="/search?tenant=quicklaunch-demo&q=Jordan">
+                  /search
+                </Link>
+              </div>
+              <div className="flex items-center justify-between rounded-xl border border-stone-200/70 bg-white/70 px-3 py-2">
+                <span>Personal View</span>
+                <Link className="font-medium text-emerald-800" href="/me?tenant=quicklaunch-demo&user=admin@quicklaunch.demo">
+                  /me
+                </Link>
+              </div>
+              <div className="flex items-center justify-between rounded-xl border border-stone-200/70 bg-white/70 px-3 py-2">
                 <span>Source Mapping</span>
                 <Link
                   className="font-medium text-emerald-800"

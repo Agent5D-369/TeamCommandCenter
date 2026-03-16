@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getServerRuntimeConfig } from "@operator-inbox/config";
-import { createEmailIngestionService, prisma } from "@operator-inbox/db";
+import { createVaultService, prisma } from "@operator-inbox/db";
 import vaultInboxThreadingFixture from "../../../../fixtures/email/vault-inbox-threading.json";
 import { buildVaultInboxNormalizedEmail } from "@operator-inbox/shared";
 import { Badge } from "@/components/ui/badge";
@@ -26,11 +26,15 @@ export default async function InteractionsPage({
 }) {
   const params = await searchParams;
   const tenantSlug = typeof params.tenant === "string" ? params.tenant : "quicklaunch-demo";
+  const viewerEmail = typeof params.user === "string" ? params.user : undefined;
   const runtime = getServerRuntimeConfig();
-  const service = createEmailIngestionService(prisma);
+  const service = createVaultService(prisma);
 
   try {
-    const interactions = await service.listInteractionsForTenant(tenantSlug);
+    const interactions = await service.listInteractions({
+      tenantSlug,
+      ...(viewerEmail ? { viewerEmail } : {})
+    });
 
     return (
       <main className="dashboard-shell">
@@ -47,27 +51,15 @@ export default async function InteractionsPage({
           <div className="grid gap-4">
             {interactions.map((interaction) => (
               <Link href={`/interactions/${interaction.id}`} key={interaction.id}>
-                {(() => {
-                  const metadata =
-                    interaction.metadataJson && typeof interaction.metadataJson === "object"
-                      ? (interaction.metadataJson as Record<string, unknown>)
-                      : {};
-                  const channel = String(metadata.channel ?? "email");
-
-                  return (
                 <Card className="transition hover:-translate-y-0.5 hover:border-emerald-700">
                   <CardHeader>
                     <div className="flex items-start justify-between gap-4">
                       <div>
-                        <CardDescription>
-                          {channel === "telegram"
-                            ? interaction.source?.displayName ?? "Telegram Portal"
-                            : interaction.mailbox?.emailAddress ?? "Vault Inbox"}
-                        </CardDescription>
+                        <CardDescription>{interaction.sourceLabel}</CardDescription>
                         <CardTitle>{interaction.subject ?? "(no subject)"}</CardTitle>
                       </div>
                       <div className="flex gap-2">
-                        <Badge variant="secondary">{channel}</Badge>
+                        <Badge variant="secondary">{interaction.sourceKind}</Badge>
                         <Badge variant="secondary">{interaction.status}</Badge>
                       </div>
                     </div>
@@ -75,11 +67,11 @@ export default async function InteractionsPage({
                   <CardContent className="grid gap-3 text-sm text-stone-700 md:grid-cols-4">
                     <div>
                       <div className="text-xs uppercase tracking-[0.2em] text-stone-500">From</div>
-                      <div>{interaction.profile?.displayName ?? "Unknown sender"}</div>
+                      <div>{interaction.profileName ?? "Unknown sender"}</div>
                     </div>
                     <div>
                       <div className="text-xs uppercase tracking-[0.2em] text-stone-500">Queue</div>
-                      <div>{interaction.queue?.name ?? "Unassigned"}</div>
+                      <div>{interaction.queueName ?? "Unassigned"}</div>
                     </div>
                     <div>
                       <div className="text-xs uppercase tracking-[0.2em] text-stone-500">Received</div>
@@ -87,7 +79,7 @@ export default async function InteractionsPage({
                     </div>
                     <div>
                       <div className="text-xs uppercase tracking-[0.2em] text-stone-500">Artifacts</div>
-                      <div>{interaction.artifacts.length}</div>
+                      <div>{interaction.artifactCount}</div>
                     </div>
                     <div className="md:col-span-4">
                       <div className="text-xs uppercase tracking-[0.2em] text-stone-500">Preview</div>
@@ -95,8 +87,6 @@ export default async function InteractionsPage({
                     </div>
                   </CardContent>
                 </Card>
-                  );
-                })()}
               </Link>
             ))}
           </div>
