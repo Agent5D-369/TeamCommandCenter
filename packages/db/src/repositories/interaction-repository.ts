@@ -17,6 +17,8 @@ type CreateInteractionInput = {
   subject?: string | null;
   normalizedText?: string | null;
   summary?: string | null;
+  sourceReceivedAt?: Date | null;
+  occurredAt?: Date | null;
   sourceIdentifiersJson: Record<string, unknown>;
   metadataJson?: Record<string, unknown>;
 };
@@ -39,6 +41,19 @@ export function createInteractionRepository(prisma: PrismaClient) {
       return interaction ? mapInteraction(interaction) : null;
     },
 
+    async findByIdempotencyKey(tenantId: string, idempotencyKey: string): Promise<Interaction | null> {
+      const interaction = await prisma.interaction.findUnique({
+        where: {
+          tenantId_idempotencyKey: {
+            tenantId,
+            idempotencyKey
+          }
+        }
+      });
+
+      return interaction ? mapInteraction(interaction) : null;
+    },
+
     async createNormalizedInteraction(input: CreateInteractionInput): Promise<Interaction> {
       const interaction = await prisma.interaction.create({
         data: {
@@ -46,7 +61,9 @@ export function createInteractionRepository(prisma: PrismaClient) {
           direction: "inbound",
           status: "captured",
           sourceIdentifiersJson: toJson(input.sourceIdentifiersJson),
-          metadataJson: toJson(input.metadataJson ?? {})
+          metadataJson: toJson(input.metadataJson ?? {}),
+          sourceReceivedAt: input.sourceReceivedAt ?? null,
+          occurredAt: input.occurredAt ?? null
         }
       });
 
@@ -66,6 +83,16 @@ export function createInteractionRepository(prisma: PrismaClient) {
       });
 
       return interactions.map(mapInteraction);
+    },
+
+    async getById(interactionId: string): Promise<Interaction | null> {
+      const interaction = await prisma.interaction.findUnique({
+        where: {
+          id: interactionId
+        }
+      });
+
+      return interaction ? mapInteraction(interaction) : null;
     }
   };
 }

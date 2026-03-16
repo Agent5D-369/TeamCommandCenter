@@ -16,7 +16,8 @@
     "db:migrate:deploy": "pnpm --filter @operator-inbox/db db:migrate:deploy",
     "db:push": "pnpm --filter @operator-inbox/db db:push",
     "db:seed": "pnpm --filter @operator-inbox/db db:seed",
-    "tenant:provision": "pnpm --filter @operator-inbox/db exec tsx ../../scripts/provision-tenant.ts"
+    "tenant:provision": "pnpm --filter @operator-inbox/db exec tsx ../../scripts/provision-tenant.ts",
+    "mail:simulate": "pnpm --filter @operator-inbox/db exec tsx ../../scripts/simulate-email-intake.ts"
   },
   "devDependencies": {
     "@eslint/js": "^9.21.0",

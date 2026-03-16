@@ -34,3 +34,7 @@ command = "pnpm db:seed"
 [actions.provision]
 description = "Provision a tenant bootstrap with safe defaults"
 command = "pnpm tenant:provision"
+
+[actions.mail_simulate]
+description = "Run the fixture-driven Vault Inbox email intake simulator"
+command = "pnpm mail:simulate"

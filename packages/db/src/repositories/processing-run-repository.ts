@@ -25,6 +25,19 @@ export function createProcessingRunRepository(prisma: PrismaClient) {
     value as Prisma.InputJsonValue;
 
   return {
+    async findByIdempotencyKey(tenantId: string, idempotencyKey: string): Promise<ProcessingRun | null> {
+      const run = await prisma.processingRun.findUnique({
+        where: {
+          tenantId_idempotencyKey: {
+            tenantId,
+            idempotencyKey
+          }
+        }
+      });
+
+      return run ? mapProcessingRun(run) : null;
+    },
+
     async startRun(input: StartRunInput): Promise<ProcessingRun> {
       const existing = await prisma.processingRun.findUnique({
         where: {
@@ -57,12 +70,27 @@ export function createProcessingRunRepository(prisma: PrismaClient) {
       return mapProcessingRun(run);
     },
 
+    async markRunStarted(runId: string): Promise<ProcessingRun> {
+      const run = await prisma.processingRun.update({
+        where: {
+          id: runId
+        },
+        data: {
+          status: "running",
+          startedAt: new Date()
+        }
+      });
+
+      return mapProcessingRun(run);
+    },
+
     async markRunFinished(
       runId: string,
       status: "succeeded" | "failed" | "canceled" | "idempotent_skip",
       outputJson: Record<string, unknown>,
       errorCode?: string,
-      errorMessage?: string
+      errorMessage?: string,
+      interactionId?: string
     ): Promise<ProcessingRun> {
       const run = await prisma.processingRun.update({
         where: { id: runId },
@@ -71,6 +99,7 @@ export function createProcessingRunRepository(prisma: PrismaClient) {
           outputJson: toJson(outputJson),
           errorCode: errorCode ?? null,
           errorMessage: errorMessage ?? null,
+          interactionId: interactionId ?? null,
           finishedAt: new Date()
         }
       });

@@ -34,9 +34,9 @@ export default function HomePage() {
               </h1>
             </div>
             <p className="max-w-3xl text-base leading-7 text-stone-700 md:text-lg">
-              Vault-first, approval-first orchestration for Email and Telegram intake. This
-              scaffold wires the shell, health endpoints, local runtime, and demo mode without
-              implementing business logic yet.
+              Vault-first, approval-first orchestration for Email and Telegram intake. The Vault
+              Inbox path now normalizes inbound email into governed `Interaction` records with
+              fixture-driven local simulation and reviewable artifacts.
             </p>
           </div>
 
@@ -152,6 +152,12 @@ export default function HomePage() {
                   href="/ops-admin-wizard?tenant=quicklaunch-demo"
                 >
                   /ops-admin-wizard
+                </Link>
+              </div>
+              <div className="flex items-center justify-between rounded-xl border border-stone-200/70 bg-white/70 px-3 py-2">
+                <span>Interactions</span>
+                <Link className="font-medium text-emerald-800" href="/interactions?tenant=quicklaunch-demo">
+                  /interactions
                 </Link>
               </div>
               <p>Worker health is exposed separately on port {serverRuntime.workerPort}.</p>

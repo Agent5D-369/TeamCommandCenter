@@ -1,5 +1,4 @@
-import { PrismaClient } from "@prisma/client";
-import { provisionTenant } from "@operator-inbox/db";
+import { prisma, provisionTenant } from "../packages/db/src/index.ts";
 
 function readArgument(name: string) {
   const prefix = `--${name}=`;
@@ -16,8 +15,6 @@ async function main() {
   const emailPathSelection =
     readArgument("email-path") === "gmail_oauth_readonly" ? "gmail_oauth_readonly" : "forwarding";
   const defaultTimezone = readArgument("timezone") ?? "America/Guatemala";
-
-  const prisma = new PrismaClient();
 
   try {
     const result = await provisionTenant(prisma, {

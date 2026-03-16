@@ -1,0 +1,40 @@
+{
+  "tenantSlug": "quicklaunch-demo",
+  "mailboxAddress": "vault+quicklaunch-demo@vault.quicklaunch.local",
+  "syncCursor": "gmail-history-001",
+  "messages": [
+    {
+      "eventId": "gmail-event-001",
+      "receivedAt": "2026-03-16T12:00:00.000Z",
+      "gmailMessageId": "gmail-msg-001",
+      "gmailThreadId": "gmail-thread-001",
+      "headers": {
+        "Message-ID": "<gmail-msg-001@example.com>",
+        "Subject": "Readonly sync sample"
+      },
+      "subject": "Readonly sync sample",
+      "from": {
+        "name": "Readonly Sender",
+        "email": "readonly@customer.test"
+      },
+      "to": [
+        {
+          "email": "vault+quicklaunch-demo@vault.quicklaunch.local"
+        }
+      ],
+      "cc": [],
+      "bcc": [],
+      "bodyText": "This fixture exercises the Gmail read-only normalization scaffold.",
+      "bodyHtml": "<p>This fixture exercises the Gmail read-only normalization scaffold.</p>",
+      "rawEmail": null,
+      "attachments": [],
+      "messageId": "<gmail-msg-001@example.com>",
+      "references": [],
+      "inReplyTo": null,
+      "sentAt": "2026-03-16T11:59:00.000Z",
+      "metadata": {
+        "simulated": true
+      }
+    }
+  ]
+}

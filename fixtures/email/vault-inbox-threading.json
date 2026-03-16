@@ -1,0 +1,272 @@
+{
+  "events": [
+    {
+      "tenantSlug": "quicklaunch-demo",
+      "eventId": "vault-event-001",
+      "routedMailboxAddress": "vault+quicklaunch-demo@vault.quicklaunch.local",
+      "receivedAt": "2026-03-16T10:00:02.000Z",
+      "headers": {
+        "Message-ID": "<msg-root-001@example.com>",
+        "Subject": "Customer launch checklist",
+        "To": "vault+quicklaunch-demo@vault.quicklaunch.local"
+      },
+      "message": {
+        "subject": "Customer launch checklist",
+        "from": {
+          "name": "Alex Founder",
+          "email": "alex@customer.test"
+        },
+        "to": [
+          {
+            "email": "vault+quicklaunch-demo@vault.quicklaunch.local"
+          }
+        ],
+        "cc": [],
+        "bcc": [],
+        "bodyText": "Please capture the launch checklist and assign Ops follow-up.",
+        "bodyHtml": "<p>Please capture the launch checklist and assign Ops follow-up.</p>",
+        "rawEmail": "From: Alex Founder <alex@customer.test>\nTo: vault+quicklaunch-demo@vault.quicklaunch.local\nSubject: Customer launch checklist\nMessage-ID: <msg-root-001@example.com>\n\nPlease capture the launch checklist and assign Ops follow-up.",
+        "attachments": [],
+        "messageId": "<msg-root-001@example.com>",
+        "references": [],
+        "inReplyTo": null,
+        "sentAt": "2026-03-16T09:59:00.000Z",
+        "sourceIdentifiers": {
+          "transport": "fixture"
+        },
+        "metadata": {
+          "path": "forwarding"
+        }
+      }
+    },
+    {
+      "tenantSlug": "quicklaunch-demo",
+      "eventId": "vault-event-002",
+      "routedMailboxAddress": "vault+quicklaunch-demo@vault.quicklaunch.local",
+      "receivedAt": "2026-03-16T10:15:02.000Z",
+      "headers": {
+        "Message-ID": "<msg-reply-002@example.com>",
+        "In-Reply-To": "<msg-root-001@example.com>",
+        "References": "<msg-root-001@example.com>",
+        "Subject": "Re: Customer launch checklist"
+      },
+      "message": {
+        "subject": "Re: Customer launch checklist",
+        "from": {
+          "name": "Jordan Ops",
+          "email": "jordan@customer.test"
+        },
+        "to": [
+          {
+            "email": "vault+quicklaunch-demo@vault.quicklaunch.local"
+          }
+        ],
+        "cc": [
+          {
+            "email": "ops@quicklaunch.test"
+          }
+        ],
+        "bcc": [],
+        "bodyText": "Replying here with the timeline update.",
+        "bodyHtml": "<p>Replying here with the timeline update.</p>",
+        "rawEmail": "Message-ID: <msg-reply-002@example.com>\nIn-Reply-To: <msg-root-001@example.com>\nReferences: <msg-root-001@example.com>\n\nReplying here with the timeline update.",
+        "attachments": [],
+        "messageId": "<msg-reply-002@example.com>",
+        "references": [
+          "<msg-root-001@example.com>"
+        ],
+        "inReplyTo": "<msg-root-001@example.com>",
+        "sentAt": "2026-03-16T10:14:00.000Z",
+        "sourceIdentifiers": {
+          "transport": "fixture"
+        },
+        "metadata": {
+          "path": "cc"
+        }
+      }
+    },
+    {
+      "tenantSlug": "quicklaunch-demo",
+      "eventId": "vault-event-003",
+      "routedMailboxAddress": "vault+quicklaunch-demo@vault.quicklaunch.local",
+      "receivedAt": "2026-03-16T10:33:02.000Z",
+      "headers": {
+        "Message-ID": "<msg-forward-003@example.com>",
+        "Subject": "Fwd: Customer launch checklist"
+      },
+      "message": {
+        "subject": "Fwd: Customer launch checklist",
+        "from": {
+          "name": "Taylor Founder",
+          "email": "taylor@quicklaunch.test"
+        },
+        "to": [
+          {
+            "email": "vault+quicklaunch-demo@vault.quicklaunch.local"
+          }
+        ],
+        "cc": [],
+        "bcc": [
+          {
+            "email": "vault+quicklaunch-demo@vault.quicklaunch.local"
+          }
+        ],
+        "bodyText": "Forwarding for official capture. Original notes below.",
+        "bodyHtml": "<p>Forwarding for official capture. Original notes below.</p>",
+        "rawEmail": "Message-ID: <msg-forward-003@example.com>\nSubject: Fwd: Customer launch checklist\n\nForwarding for official capture. Original notes below.",
+        "attachments": [],
+        "messageId": "<msg-forward-003@example.com>",
+        "references": [],
+        "inReplyTo": null,
+        "sentAt": "2026-03-16T10:32:00.000Z",
+        "sourceIdentifiers": {
+          "transport": "fixture"
+        },
+        "metadata": {
+          "path": "bcc"
+        }
+      }
+    },
+    {
+      "tenantSlug": "quicklaunch-demo",
+      "eventId": "vault-event-004",
+      "routedMailboxAddress": "vault+quicklaunch-demo@vault.quicklaunch.local",
+      "receivedAt": "2026-03-16T11:01:02.000Z",
+      "headers": {
+        "Message-ID": "<msg-subject-shift-004@example.com>",
+        "In-Reply-To": "<msg-root-001@example.com>",
+        "Subject": "Re: Launch team checklist final"
+      },
+      "message": {
+        "subject": "Re: Launch team checklist final",
+        "from": {
+          "name": "Alex Founder",
+          "email": "alex@customer.test"
+        },
+        "to": [
+          {
+            "email": "vault+quicklaunch-demo@vault.quicklaunch.local"
+          }
+        ],
+        "cc": [],
+        "bcc": [],
+        "bodyText": "Subject changed, but this is still the same thread.",
+        "bodyHtml": "<p>Subject changed, but this is still the same thread.</p>",
+        "rawEmail": "Message-ID: <msg-subject-shift-004@example.com>\nIn-Reply-To: <msg-root-001@example.com>\n\nSubject changed, but this is still the same thread.",
+        "attachments": [],
+        "messageId": "<msg-subject-shift-004@example.com>",
+        "references": [
+          "<msg-root-001@example.com>"
+        ],
+        "inReplyTo": "<msg-root-001@example.com>",
+        "sentAt": "2026-03-16T11:00:00.000Z",
+        "sourceIdentifiers": {
+          "transport": "fixture"
+        },
+        "metadata": {
+          "path": "forwarding"
+        }
+      }
+    },
+    {
+      "tenantSlug": "quicklaunch-demo",
+      "eventId": "vault-event-002",
+      "routedMailboxAddress": "vault+quicklaunch-demo@vault.quicklaunch.local",
+      "receivedAt": "2026-03-16T10:15:02.000Z",
+      "headers": {
+        "Message-ID": "<msg-reply-002@example.com>",
+        "In-Reply-To": "<msg-root-001@example.com>",
+        "References": "<msg-root-001@example.com>",
+        "Subject": "Re: Customer launch checklist"
+      },
+      "message": {
+        "subject": "Re: Customer launch checklist",
+        "from": {
+          "name": "Jordan Ops",
+          "email": "jordan@customer.test"
+        },
+        "to": [
+          {
+            "email": "vault+quicklaunch-demo@vault.quicklaunch.local"
+          }
+        ],
+        "cc": [
+          {
+            "email": "ops@quicklaunch.test"
+          }
+        ],
+        "bcc": [],
+        "bodyText": "Replying here with the timeline update.",
+        "bodyHtml": "<p>Replying here with the timeline update.</p>",
+        "rawEmail": "Message-ID: <msg-reply-002@example.com>\nIn-Reply-To: <msg-root-001@example.com>\nReferences: <msg-root-001@example.com>\n\nReplying here with the timeline update.",
+        "attachments": [],
+        "messageId": "<msg-reply-002@example.com>",
+        "references": [
+          "<msg-root-001@example.com>"
+        ],
+        "inReplyTo": "<msg-root-001@example.com>",
+        "sentAt": "2026-03-16T10:14:00.000Z",
+        "sourceIdentifiers": {
+          "transport": "fixture",
+          "duplicate": true
+        },
+        "metadata": {
+          "path": "cc"
+        }
+      }
+    },
+    {
+      "tenantSlug": "quicklaunch-demo",
+      "eventId": "vault-event-005",
+      "routedMailboxAddress": "vault+quicklaunch-demo@vault.quicklaunch.local",
+      "receivedAt": "2026-03-16T11:40:00.000Z",
+      "headers": {
+        "Message-ID": "<msg-attachment-005@example.com>",
+        "Subject": "Attachment-heavy drop"
+      },
+      "message": {
+        "subject": "Attachment-heavy drop",
+        "from": {
+          "name": "Mina Finance",
+          "email": "mina@customer.test"
+        },
+        "to": [
+          {
+            "email": "vault+quicklaunch-demo@vault.quicklaunch.local"
+          }
+        ],
+        "cc": [],
+        "bcc": [],
+        "bodyText": "Sharing invoices and a transcript placeholder.",
+        "bodyHtml": "<p>Sharing invoices and a transcript placeholder.</p>",
+        "rawEmail": "Message-ID: <msg-attachment-005@example.com>\nSubject: Attachment-heavy drop\n\nSharing invoices and a transcript placeholder.",
+        "attachments": [
+          {
+            "fileName": "invoice-001.pdf",
+            "contentType": "application/pdf",
+            "sizeBytes": 102400,
+            "sha256": "invoice001sha",
+            "isInline": false
+          },
+          {
+            "fileName": "notes.txt",
+            "contentType": "text/plain",
+            "sizeBytes": 4096,
+            "sha256": "notes001sha",
+            "isInline": false
+          }
+        ],
+        "messageId": "<msg-attachment-005@example.com>",
+        "references": [],
+        "inReplyTo": null,
+        "sentAt": "2026-03-16T11:38:00.000Z",
+        "sourceIdentifiers": {
+          "transport": "fixture"
+        },
+        "metadata": {
+          "path": "forwarding"
+        }
+      }
+    }
+  ]
+}
