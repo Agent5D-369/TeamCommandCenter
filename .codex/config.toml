@@ -38,3 +38,7 @@ command = "pnpm tenant:provision"
 [actions.mail_simulate]
 description = "Run the fixture-driven Vault Inbox email intake simulator"
 command = "pnpm mail:simulate"
+
+[actions.telegram_simulate]
+description = "Run the fixture-driven Telegram Portal simulator"
+command = "pnpm telegram:simulate"

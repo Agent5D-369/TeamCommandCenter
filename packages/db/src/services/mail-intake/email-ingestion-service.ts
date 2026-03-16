@@ -370,6 +370,7 @@ export function createEmailIngestionService(prisma: PrismaClient) {
           mailbox: true,
           queue: true,
           profile: true,
+          source: true,
           artifacts: {
             where: {
               deletedAt: null

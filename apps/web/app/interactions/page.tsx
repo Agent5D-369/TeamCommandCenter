@@ -37,24 +37,39 @@ export default async function InteractionsPage({
         <section className="mx-auto flex max-w-6xl flex-col gap-6">
           <div className="glass-card flex flex-col gap-3 p-6">
             <Badge>Interactions</Badge>
-            <h1 className="text-4xl font-semibold text-stone-900">Inbound email interactions</h1>
+            <h1 className="text-4xl font-semibold text-stone-900">Inbound interactions</h1>
             <p className="max-w-3xl text-base text-stone-700">
-              Vault Inbox routing normalizes forwarding, CC, and BCC email capture into governed
-              `Interaction` records before proposal generation.
+              Email and Telegram capture normalize into governed `Interaction` records before any
+              proposal generation.
             </p>
           </div>
 
           <div className="grid gap-4">
             {interactions.map((interaction) => (
               <Link href={`/interactions/${interaction.id}`} key={interaction.id}>
+                {(() => {
+                  const metadata =
+                    interaction.metadataJson && typeof interaction.metadataJson === "object"
+                      ? (interaction.metadataJson as Record<string, unknown>)
+                      : {};
+                  const channel = String(metadata.channel ?? "email");
+
+                  return (
                 <Card className="transition hover:-translate-y-0.5 hover:border-emerald-700">
                   <CardHeader>
                     <div className="flex items-start justify-between gap-4">
                       <div>
-                        <CardDescription>{interaction.mailbox?.emailAddress ?? "Vault Inbox"}</CardDescription>
+                        <CardDescription>
+                          {channel === "telegram"
+                            ? interaction.source?.displayName ?? "Telegram Portal"
+                            : interaction.mailbox?.emailAddress ?? "Vault Inbox"}
+                        </CardDescription>
                         <CardTitle>{interaction.subject ?? "(no subject)"}</CardTitle>
                       </div>
-                      <Badge variant="secondary">{interaction.status}</Badge>
+                      <div className="flex gap-2">
+                        <Badge variant="secondary">{channel}</Badge>
+                        <Badge variant="secondary">{interaction.status}</Badge>
+                      </div>
                     </div>
                   </CardHeader>
                   <CardContent className="grid gap-3 text-sm text-stone-700 md:grid-cols-4">
@@ -80,6 +95,8 @@ export default async function InteractionsPage({
                     </div>
                   </CardContent>
                 </Card>
+                  );
+                })()}
               </Link>
             ))}
           </div>
@@ -111,7 +128,7 @@ export default async function InteractionsPage({
         <section className="mx-auto flex max-w-6xl flex-col gap-6">
           <div className="glass-card flex flex-col gap-3 p-6">
             <Badge>Interactions</Badge>
-            <h1 className="text-4xl font-semibold text-stone-900">Inbound email interactions</h1>
+            <h1 className="text-4xl font-semibold text-stone-900">Inbound interactions</h1>
             <p className="max-w-3xl text-base text-stone-700">
               Database access is unavailable, so demo fixture interactions are shown instead.
             </p>

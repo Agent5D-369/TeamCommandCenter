@@ -1,0 +1,191 @@
+{
+  "events": [
+    {
+      "tenantSlug": "quicklaunch-demo",
+      "eventId": "telegram-dm-001",
+      "sourceMode": "telegram_dm",
+      "botUsername": "@quicklaunch_demo_bot",
+      "chat": {
+        "id": "dm-9001",
+        "type": "private",
+        "title": null
+      },
+      "message": {
+        "messageId": "101",
+        "threadId": null,
+        "replyToMessageId": null,
+        "text": "Please capture this founder note for Ops follow-up.",
+        "sentAt": "2026-03-16T14:00:00.000Z",
+        "mentionsBot": false,
+        "isReplyToBot": false,
+        "command": null,
+        "attachments": []
+      },
+      "sender": {
+        "telegramUserId": "tg-1001",
+        "username": "avery_ops",
+        "displayName": "Avery Ops"
+      },
+      "metadata": {
+        "fixtureCase": "dm-linked"
+      }
+    },
+    {
+      "tenantSlug": "quicklaunch-demo",
+      "eventId": "telegram-dm-002",
+      "sourceMode": "telegram_dm",
+      "botUsername": "@quicklaunch_demo_bot",
+      "chat": {
+        "id": "dm-9002",
+        "type": "private",
+        "title": null
+      },
+      "message": {
+        "messageId": "102",
+        "threadId": null,
+        "replyToMessageId": null,
+        "text": "Can you log this?",
+        "sentAt": "2026-03-16T14:05:00.000Z",
+        "mentionsBot": false,
+        "isReplyToBot": false,
+        "command": null,
+        "attachments": []
+      },
+      "sender": {
+        "telegramUserId": "tg-9999",
+        "username": "unknown_user",
+        "displayName": "Unknown User"
+      },
+      "metadata": {
+        "fixtureCase": "dm-unlinked"
+      }
+    },
+    {
+      "tenantSlug": "quicklaunch-demo",
+      "eventId": "telegram-full-001",
+      "sourceMode": "telegram_full_capture",
+      "botUsername": "@quicklaunch_demo_bot",
+      "chat": {
+        "id": "-100200",
+        "type": "supergroup",
+        "title": "Ops Inbox"
+      },
+      "message": {
+        "messageId": "201",
+        "threadId": "ops-thread-42",
+        "replyToMessageId": null,
+        "text": "Vendor shipment is delayed two days. Capture this in Ops Inbox.",
+        "sentAt": "2026-03-16T14:10:00.000Z",
+        "mentionsBot": false,
+        "isReplyToBot": false,
+        "command": null,
+        "attachments": [
+          {
+            "fileName": "delay-note.txt",
+            "contentType": "text/plain",
+            "sizeBytes": 512,
+            "fileId": "file-delay-001"
+          }
+        ]
+      },
+      "sender": {
+        "telegramUserId": "tg-1002",
+        "username": "jordr",
+        "displayName": "Jordan Rivera"
+      },
+      "metadata": {
+        "fixtureCase": "full-capture"
+      }
+    },
+    {
+      "tenantSlug": "quicklaunch-demo",
+      "eventId": "telegram-mention-001",
+      "sourceMode": "telegram_mention_only",
+      "botUsername": "@quicklaunch_demo_bot",
+      "chat": {
+        "id": "-100300",
+        "type": "supergroup",
+        "title": "Leadership Sync"
+      },
+      "message": {
+        "messageId": "301",
+        "threadId": null,
+        "replyToMessageId": null,
+        "text": "@quicklaunch_demo_bot /task escalate this delivery exception for leadership review",
+        "sentAt": "2026-03-16T14:15:00.000Z",
+        "mentionsBot": true,
+        "isReplyToBot": false,
+        "command": "task",
+        "attachments": []
+      },
+      "sender": {
+        "telegramUserId": "tg-1001",
+        "username": "avery_ops",
+        "displayName": "Avery Ops"
+      },
+      "metadata": {
+        "fixtureCase": "mention-linked"
+      }
+    },
+    {
+      "tenantSlug": "quicklaunch-demo",
+      "eventId": "telegram-mention-002",
+      "sourceMode": "telegram_mention_only",
+      "botUsername": "@quicklaunch_demo_bot",
+      "chat": {
+        "id": "-100300",
+        "type": "supergroup",
+        "title": "Leadership Sync"
+      },
+      "message": {
+        "messageId": "302",
+        "threadId": null,
+        "replyToMessageId": null,
+        "text": "This should not trigger the bot because there is no mention.",
+        "sentAt": "2026-03-16T14:16:00.000Z",
+        "mentionsBot": false,
+        "isReplyToBot": false,
+        "command": null,
+        "attachments": []
+      },
+      "sender": {
+        "telegramUserId": "tg-1001",
+        "username": "avery_ops",
+        "displayName": "Avery Ops"
+      },
+      "metadata": {
+        "fixtureCase": "mention-not-activated"
+      }
+    },
+    {
+      "tenantSlug": "quicklaunch-demo",
+      "eventId": "telegram-mention-003",
+      "sourceMode": "telegram_mention_only",
+      "botUsername": "@quicklaunch_demo_bot",
+      "chat": {
+        "id": "-100300",
+        "type": "supergroup",
+        "title": "Leadership Sync"
+      },
+      "message": {
+        "messageId": "303",
+        "threadId": null,
+        "replyToMessageId": null,
+        "text": "@quicklaunch_demo_bot /task",
+        "sentAt": "2026-03-16T14:17:00.000Z",
+        "mentionsBot": true,
+        "isReplyToBot": false,
+        "command": "task",
+        "attachments": []
+      },
+      "sender": {
+        "telegramUserId": "tg-1001",
+        "username": "avery_ops",
+        "displayName": "Avery Ops"
+      },
+      "metadata": {
+        "fixtureCase": "mention-needs-clarification"
+      }
+    }
+  ]
+}

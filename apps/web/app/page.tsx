@@ -160,6 +160,15 @@ export default function HomePage() {
                   /interactions
                 </Link>
               </div>
+              <div className="flex items-center justify-between rounded-xl border border-stone-200/70 bg-white/70 px-3 py-2">
+                <span>Source Mapping</span>
+                <Link
+                  className="font-medium text-emerald-800"
+                  href="/admin/source-mapping?tenant=quicklaunch-demo"
+                >
+                  /admin/source-mapping
+                </Link>
+              </div>
               <p>Worker health is exposed separately on port {serverRuntime.workerPort}.</p>
             </CardContent>
           </Card>

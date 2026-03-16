@@ -50,6 +50,57 @@ export function createProfileRepository(prisma: PrismaClient) {
       });
 
       return mapProfile(created);
+    },
+
+    async ensureTelegramProfile(
+      tenantId: string,
+      telegramUserId: string,
+      username: string | null | undefined,
+      displayName: string
+    ): Promise<Profile> {
+      const existing = await prisma.profile.findFirst({
+        where: {
+          tenantId,
+          metadataJson: {
+            path: ["telegramUserId"],
+            equals: telegramUserId
+          },
+          deletedAt: null
+        }
+      });
+
+      if (existing) {
+        const updated = await prisma.profile.update({
+          where: {
+            id: existing.id
+          },
+          data: {
+            displayName,
+            telegramHandle: username ?? existing.telegramHandle,
+            metadataJson: toJson({
+              ...(existing.metadataJson as Record<string, unknown>),
+              telegramUserId,
+              source: "telegram_portal"
+            })
+          }
+        });
+
+        return mapProfile(updated);
+      }
+
+      const created = await prisma.profile.create({
+        data: {
+          tenantId,
+          displayName,
+          telegramHandle: username ?? null,
+          metadataJson: toJson({
+            telegramUserId,
+            source: "telegram_portal"
+          })
+        }
+      });
+
+      return mapProfile(created);
     }
   };
 }

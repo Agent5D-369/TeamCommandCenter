@@ -399,7 +399,7 @@ export const systemSettingSchema = z.object({
   tenantId: z.string().nullish(),
   scope: systemSettingScopeSchema,
   key: z.string(),
-  valueJson: z.record(z.string(), z.unknown()),
+  valueJson: z.union([z.record(z.string(), z.unknown()), z.array(z.unknown())]),
   description: z.string().nullish(),
   createdAt: timestampSchema,
   updatedAt: timestampSchema,

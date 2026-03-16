@@ -213,6 +213,61 @@ async function main() {
     }
   });
 
+  const [, , telegramMentionOnlySource] =
+    await Promise.all([
+      prisma.source.create({
+        data: {
+          tenantId: tenant.id,
+          queueId: opsQueue?.id ?? null,
+          kind: "telegram",
+          mode: "telegram_dm",
+          status: "active",
+          displayName: "Telegram DM Intake",
+          allowedUserIdsJson: [adminUser.id],
+          configJson: {
+            chatId: "",
+            threadId: null,
+            botUsername: "@quicklaunch_demo_bot",
+            capturePlainLanguage: true
+          }
+        }
+      }),
+      prisma.source.create({
+        data: {
+          tenantId: tenant.id,
+          queueId: opsQueue?.id ?? null,
+          kind: "telegram",
+          mode: "telegram_full_capture",
+          status: "active",
+          displayName: "Ops Inbox Full-Capture Group",
+          allowedUserIdsJson: [adminUser.id],
+          configJson: {
+            chatId: "-100200",
+            threadId: "ops-thread-42",
+            botUsername: "@quicklaunch_demo_bot",
+            capturePlainLanguage: true
+          }
+        }
+      }),
+      prisma.source.create({
+        data: {
+          tenantId: tenant.id,
+          queueId: leadershipQueue?.id ?? null,
+          kind: "telegram",
+          mode: "telegram_mention_only",
+          status: "active",
+          displayName: "Leadership Mention-Only Group",
+          allowedUserIdsJson: [adminUser.id],
+          configJson: {
+            chatId: "-100300",
+            threadId: null,
+            botUsername: "@quicklaunch_demo_bot",
+            capturePlainLanguage: true
+          }
+        }
+      })
+    ]);
+
   await prisma.mailbox.update({
     where: { id: mailbox.id },
     data: {
@@ -303,6 +358,7 @@ async function main() {
       {
         profileId: profiles[2]?.id,
         queueId: leadershipQueue?.id,
+        sourceId: telegramMentionOnlySource.id,
         inboundEventKey: "telegram:chat-77:message-29",
         idempotencyKey: "ingest:telegram:chat-77:message-29",
         externalThreadId: "chat-77",
@@ -320,7 +376,7 @@ async function main() {
       prisma.interaction.create({
         data: {
           tenantId: tenant.id,
-          sourceId: source.id,
+          sourceId: "sourceId" in interaction ? interaction.sourceId : source.id,
           mailboxId: index < 2 ? mailbox.id : null,
           queueId: interaction.queueId ?? null,
           projectId: project.id,
@@ -353,7 +409,7 @@ async function main() {
         data: {
           tenantId: tenant.id,
           interactionId: interaction.id,
-          sourceId: source.id,
+          sourceId: index < 2 ? source.id : telegramMentionOnlySource.id,
           mailboxId: index < 2 ? mailbox.id : null,
           kind: index < 2 ? "raw_email" : "telegram_message",
           status: "available",
@@ -377,7 +433,7 @@ async function main() {
       prisma.processingRun.create({
         data: {
           tenantId: tenant.id,
-          sourceId: source.id,
+          sourceId: index < 2 ? source.id : telegramMentionOnlySource.id,
           mailboxId: index < 2 ? mailbox.id : null,
           interactionId: interaction.id,
           runType: "proposal_generate",
@@ -627,6 +683,33 @@ async function main() {
         startHour: 8,
         endHour: 18
       })
+    }
+  });
+
+  await prisma.systemSetting.create({
+    data: {
+      tenantId: tenant.id,
+      scope: "tenant",
+      key: "telegram_linked_users",
+      description: "Demo linked Telegram users.",
+      valueJson: toJson([
+        {
+          telegramUserId: "tg-1001",
+          username: "avery_ops",
+          displayName: "Avery Ops",
+          linkedUserId: adminUser.id,
+          status: "linked",
+          notes: "Seeded linked user"
+        },
+        {
+          telegramUserId: "tg-1002",
+          username: "jordr",
+          displayName: "Jordan Rivera",
+          linkedUserId: adminUser.id,
+          status: "linked",
+          notes: "Seeded linked user"
+        }
+      ])
     }
   });
 

@@ -44,6 +44,7 @@ export default async function InteractionDetailPage({ params }: { params: Params
       metadata.threading && typeof metadata.threading === "object"
         ? (metadata.threading as Record<string, unknown>)
         : {};
+    const channel = String(metadata.channel ?? "email");
 
     return (
       <main className="dashboard-shell">
@@ -54,8 +55,8 @@ export default async function InteractionDetailPage({ params }: { params: Params
               {detail.interaction.subject ?? "(no subject)"}
             </h1>
             <p className="text-base text-stone-700">
-              Normalized email content, routing metadata, and captured artifacts for Approval-first
-              processing.
+              Normalized {channel} content, routing metadata, and captured artifacts for
+              Approval-first processing.
             </p>
             <Link className="text-sm font-medium text-emerald-800" href="/interactions">
               Back to interactions
@@ -65,8 +66,12 @@ export default async function InteractionDetailPage({ params }: { params: Params
           <div className="grid gap-6 lg:grid-cols-[1.3fr_0.7fr]">
             <Card>
               <CardHeader>
-                <CardDescription>{detail.mailboxAddress ?? "Vault Inbox"}</CardDescription>
-                <CardTitle>Email content</CardTitle>
+                <CardDescription>
+                  {channel === "telegram"
+                    ? detail.sourceDisplayName ?? "Telegram Portal"
+                    : detail.mailboxAddress ?? "Vault Inbox"}
+                </CardDescription>
+                <CardTitle>{channel === "telegram" ? "Telegram content" : "Email content"}</CardTitle>
               </CardHeader>
               <CardContent className="space-y-6 text-sm text-stone-700">
                 <div className="grid gap-4 md:grid-cols-2">
@@ -119,6 +124,7 @@ export default async function InteractionDetailPage({ params }: { params: Params
                 </CardHeader>
                 <CardContent className="space-y-3 text-sm text-stone-700">
                   <div>Mailbox: {detail.mailboxName ?? "Vault Inbox"}</div>
+                  <div>Channel: {channel}</div>
                   <div>Queue: {detail.queueName ?? "Unassigned"}</div>
                   <div>Source: {detail.sourceDisplayName ?? "Email intake"}</div>
                   <div>Status: {detail.interaction.status}</div>
