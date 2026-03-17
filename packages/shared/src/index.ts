@@ -1,6 +1,7 @@
 export * from "./demo";
 export * from "./approval-inbox";
 export * from "./calibration";
+export * from "./channel-adapters";
 export * from "./domain";
 export * from "./mail-intake";
 export * from "./onboarding";

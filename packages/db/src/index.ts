@@ -18,6 +18,27 @@ export * from "./services/governed-change-pipeline";
 export * from "./services/approval-inbox/approval-inbox-service";
 export * from "./services/admin-preferences-service";
 export * from "./services/calibration-harness-service";
+export {
+  createChannelAdapterRegistry
+} from "./services/channel-adapters/channel-adapter-registry";
+export type {
+  ChannelAdapter as GenericChannelAdapter,
+  ChannelAdapterNormalizationResult
+} from "./services/channel-adapters/channel-adapter";
+export {
+  createVaultInboxChannelAdapter,
+  createGmailOauthReadonlyChannelAdapter
+} from "./services/channel-adapters/email-channel-adapters";
+export {
+  createMeetingsChannelAdapter,
+  createMicrosoft365InboxChannelAdapter,
+  createOpenClawChannelAdapter,
+  createSlackChannelAdapter,
+  createWhatsAppChannelAdapter
+} from "./services/channel-adapters/future-channel-adapters";
+export {
+  createTelegramChannelAdapter as createPortalTelegramChannelAdapter
+} from "./services/channel-adapters/telegram-channel-adapter";
 export * from "./services/observability-service";
 export * from "./services/mail-intake/email-ingestion-service";
 export * from "./services/mail-intake/gmail-readonly-provider";
