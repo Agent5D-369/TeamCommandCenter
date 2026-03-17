@@ -7,7 +7,7 @@ import {
   dashboardQueues,
   type QueueName,
   type TenantPreferences
-} from "@operator-inbox/shared";
+} from "@operator-inbox/shared/client";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 

@@ -6,7 +6,7 @@ import {
   dashboardQueues,
   type ApprovalInboxListItem,
   type QueueName
-} from "@operator-inbox/shared";
+} from "@operator-inbox/shared/client";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 

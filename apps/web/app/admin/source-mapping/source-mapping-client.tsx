@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import type { TelegramAdminState } from "@operator-inbox/shared";
-import { telegramAdminStateSchema } from "@operator-inbox/shared";
+import type { TelegramAdminState } from "@operator-inbox/shared/client";
+import { telegramAdminStateSchema } from "@operator-inbox/shared/client";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 

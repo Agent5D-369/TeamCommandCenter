@@ -5,16 +5,29 @@
     "incremental": true,
     "baseUrl": ".",
     "paths": {
-      "@/*": ["./*"],
-      "@operator-inbox/config": ["../../packages/config/src/index.ts"],
-      "@operator-inbox/db": ["../../packages/db/src/index.ts"],
-      "@operator-inbox/shared": ["../../packages/shared/src/index.ts"]
+      "@/*": [
+        "./*"
+      ],
+      "@operator-inbox/config": [
+        "../../packages/config/src/index.ts"
+      ],
+      "@operator-inbox/db": [
+        "../../packages/db/src/index.ts"
+      ],
+      "@operator-inbox/shared": [
+        "../../packages/shared/src/index.ts"
+      ],
+      "@operator-inbox/shared/client": [
+        "../../packages/shared/src/client.ts"
+      ]
     },
     "plugins": [
       {
         "name": "next"
       }
-    ]
+    ],
+    "noEmit": true,
+    "isolatedModules": true
   },
   "include": [
     "next-env.d.ts",
@@ -22,5 +35,7 @@
     "**/*.tsx",
     ".next/types/**/*.ts"
   ],
-  "exclude": ["node_modules"]
+  "exclude": [
+    "node_modules"
+  ]
 }

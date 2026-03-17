@@ -18,7 +18,8 @@
     "paths": {
       "@operator-inbox/config": ["packages/config/src/index.ts"],
       "@operator-inbox/db": ["packages/db/src/index.ts"],
-      "@operator-inbox/shared": ["packages/shared/src/index.ts"]
+      "@operator-inbox/shared": ["packages/shared/src/index.ts"],
+      "@operator-inbox/shared/client": ["packages/shared/src/client.ts"]
     }
   }
 }
