@@ -1,56 +1,116 @@
 # Migrations
 
-## Strategy
+## Core principle
 
-Schema evolution is centralized and migration-safe. V1 uses Prisma-managed schema changes with one migration stream shared across tenants.
+There is one shared schema migration stream for all tenants. Tenants do not get bespoke schema forks.
 
-## Rules
+Application rollout safety comes from three layers working together:
 
-- no per-client schema forks
-- no manual production hotfix SQL without reconciliation
-- all structural changes move through versioned migrations
-- config changes are versioned independently from schema changes
+- schema migrations
+- tenant config versioning
+- feature flags and release channels
 
-## Rollback Notes
+## Schema migration flow
 
-Rollback must be treated as a release operation, not an ad hoc database action.
+Local development flow:
+
+1. Update [packages/db/prisma/schema.prisma](D:\_Projects\operator-inbox\packages\db\prisma\schema.prisma).
+2. Generate a migration:
+   `pnpm db:migrate`
+3. Review generated SQL under [packages/db/prisma/migrations](D:\_Projects\operator-inbox\packages\db\prisma\migrations).
+4. Run:
+   `pnpm db:generate`
+   `pnpm lint`
+   `pnpm typecheck`
+   `pnpm test`
+5. Document operator impact in release notes when needed.
+
+Deployment flow:
+
+1. Back up PostgreSQL.
+2. Deploy the new artifact.
+3. Run:
+   `pnpm db:migrate:deploy`
+4. Verify app and worker health before broad rollout.
+
+## Tenant config migration flow
+
+Not every behavior change should be a schema migration.
+
+Use `TenantConfigVersion` when:
+
+- queue policy changes
+- mailbox routing changes
+- source mode changes
+- approval strictness changes
+- operator preferences or onboarding defaults change
+
+Recommended flow:
+
+1. Create a candidate config version.
+2. Attach rollout and migration notes.
+3. Test on `alpha` tenants first.
+4. Activate once the release is healthy.
+5. Preserve the previously active version for rollback reference.
+
+## Rollback notes
+
+Rollback is an operational procedure, not a reflexive `down` migration.
 
 Preferred rollback order:
 
-1. disable the affected feature flag or tenant config path
-2. roll application version back if the schema is backward-compatible
-3. use forward-fix migrations when destructive rollback would risk data loss
+1. Disable or narrow the affected feature flag.
+2. Re-activate the last known-good `TenantConfigVersion`.
+3. Roll application code back if the schema is backward-compatible.
+4. Prefer forward-fix migrations over destructive down-migrations.
 
-The simplest v1 posture is to avoid irreversible destructive migrations unless they are absolutely necessary and already covered by a data migration plan.
+Rules:
 
-## Tenant Config Versioning
+- avoid irreversible destructive migrations unless already paired with a data plan
+- do not hotfix production schema manually without reconciling the migration history
+- if a migration changes data shape, verify seed/demo scripts and provisioning scripts too
 
-Tenant behavior changes must be versioned through `TenantConfigVersion`, not hidden inside environment drift or one-off scripts.
-
-Config versioning should support:
-
-- explicit version numbers
-- rollout notes
-- release channel targeting
-- reversible activation where feasible
-
-## Release Channels
+## Release channels
 
 Two channels exist from the start:
 
-- `alpha` for early validation and internal tenants
-- `stable` for default managed rollouts
+- `alpha`
+- `stable`
 
-The app UI should expose current app version and release channel so operators can reason about behavior during support and incident response.
+Recommended use:
 
-## Current Scaffold State
+- land new schema and code behind flags
+- validate behavior on internal and alpha tenants first
+- promote to stable only after observability and Approval Inbox behavior look clean
 
-This scaffold now includes:
+## Post-deploy verification checklist
 
-- Prisma schema package
-- an initial committed SQL migration for the v1 domain model
-- a demo seed path
+Run after every staging or production deploy:
 
-Current limitation:
+1. `migrate` step completed successfully
+2. [apps/web/app/api/healthz/route.ts](D:\_Projects\operator-inbox\apps\web\app\api\healthz\route.ts) returns healthy
+3. [apps/web/app/api/readyz/route.ts](D:\_Projects\operator-inbox\apps\web\app\api\readyz\route.ts) returns healthy
+4. [apps/worker/src/index.ts](D:\_Projects\operator-inbox\apps\worker\src\index.ts) responds on `/healthz`
+5. admin rollout view loads and shows the expected app version
+6. dead-letter view shows no unexpected failed runs
+7. Approval Inbox loads and can read pending proposals
+8. observability view shows inbound events and queue depth as expected
+9. tenant config version is still the intended active version
+10. feature flags match the rollout plan
 
-- migration application is not verified in this repository session because a live local PostgreSQL target was not available to complete `prisma migrate deploy`
+## Shared-codebase update rules
+
+- one migration stream
+- one release artifact
+- tenant-specific rollout by config and flags, not schema forks
+- premium isolated deployments use the same migration history
+
+## Current repo state
+
+This repo now includes:
+
+- committed Prisma migrations
+- Dockerized production migration support
+- tenant config versioning
+- release channel support
+- rollout controls and post-deploy verification surfaces

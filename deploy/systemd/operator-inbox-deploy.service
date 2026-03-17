@@ -1,0 +1,14 @@
+[Unit]
+Description=Deploy QuickLaunch Team Command Center
+After=network-online.target docker.service
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/srv/operator-inbox
+ExecStart=/srv/operator-inbox/scripts/deploy-vps.sh
+TimeoutStartSec=0
+
+[Install]
+WantedBy=multi-user.target

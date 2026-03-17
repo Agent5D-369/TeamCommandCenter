@@ -1,0 +1,16 @@
+[Unit]
+Description=QuickLaunch Team Command Center stack
+After=network-online.target docker.service
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/srv/operator-inbox
+RemainAfterExit=yes
+ExecStart=/usr/bin/docker compose --env-file .env.production -f docker-compose.prod.yml up -d
+ExecStop=/usr/bin/docker compose --env-file .env.production -f docker-compose.prod.yml down
+TimeoutStartSec=0
+
+[Install]
+WantedBy=multi-user.target
