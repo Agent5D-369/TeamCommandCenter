@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import type {
   ApprovalAction,
   ApprovalActionResult,
@@ -43,8 +44,10 @@ export function ProposalDetailClient({
   proposalId: string;
   tenantSlug: string;
 }) {
+  const router = useRouter();
   const [proposal, setProposal] = useState<ApprovalProposalDetail | null>(null);
   const [statusMessage, setStatusMessage] = useState("Loading proposal detail...");
+  const [activeActionKey, setActiveActionKey] = useState<string | null>(null);
   const [, startTransition] = useTransition();
 
   async function loadProposal() {
@@ -67,27 +70,41 @@ export function ProposalDetailClient({
   }, [proposalId]);
 
   async function runAction(action: ApprovalActionInput) {
-    setStatusMessage(`Applying ${action.action.replace(/_/g, " ")}...`);
+    const actionKey = `${action.action}:${action.itemId ?? "all"}`;
 
-    const response = await fetch(`/api/approval-inbox/${proposalId}/action`, {
-      method: "POST",
-      headers: {
-        "content-type": "application/json"
-      },
-      body: JSON.stringify({
-        ...action,
-        actorName: "Demo Admin"
-      })
-    });
-    const payload = (await response.json()) as ActionResponse;
-
-    if (!payload.ok) {
-      setStatusMessage("Approval action failed.");
+    if (activeActionKey) {
       return;
     }
 
-    setStatusMessage(payload.result.message);
-    await loadProposal();
+    setActiveActionKey(actionKey);
+    setStatusMessage(`Applying ${action.action.replace(/_/g, " ")}...`);
+
+    try {
+      const response = await fetch(`/api/approval-inbox/${proposalId}/action`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json"
+        },
+        body: JSON.stringify({
+          ...action,
+          actorName: "Demo Admin"
+        })
+      });
+      const payload = (await response.json()) as ActionResponse;
+
+      if (!payload.ok) {
+        setStatusMessage("Approval action failed.");
+        return;
+      }
+
+      setStatusMessage(payload.result.message);
+      await loadProposal();
+      router.refresh();
+    } catch {
+      setStatusMessage("Approval action failed.");
+    } finally {
+      setActiveActionKey(null);
+    }
   }
 
   if (!proposal) {
@@ -147,6 +164,7 @@ export function ProposalDetailClient({
                 <button
                   className="rounded-xl bg-emerald-800 px-4 py-3 text-sm font-medium text-white"
                   data-testid="approve-all-button"
+                  disabled={Boolean(activeActionKey)}
                   onClick={() => void runAction({ action: "approve_all" })}
                   type="button"
                 >
@@ -154,6 +172,7 @@ export function ProposalDetailClient({
                 </button>
                 <button
                   className="rounded-xl border border-stone-300 px-4 py-3 text-sm font-medium"
+                  disabled={Boolean(activeActionKey)}
                   onClick={() => void runAction({ action: "batch_low_risk_thread" })}
                   type="button"
                 >
@@ -161,6 +180,7 @@ export function ProposalDetailClient({
                 </button>
                 <button
                   className="rounded-xl border border-stone-300 px-4 py-3 text-sm font-medium"
+                  disabled={Boolean(activeActionKey)}
                   onClick={() => void runAction({ action: "batch_except_profile_updates" })}
                   type="button"
                 >
@@ -168,6 +188,7 @@ export function ProposalDetailClient({
                 </button>
                 <button
                   className="rounded-xl border border-stone-300 px-4 py-3 text-sm font-medium"
+                  disabled={Boolean(activeActionKey)}
                   onClick={() =>
                     void runAction({
                       action: "assign_owner_and_approve",
@@ -180,6 +201,7 @@ export function ProposalDetailClient({
                 </button>
                 <button
                   className="rounded-xl border border-orange-600 px-4 py-3 text-sm font-medium text-orange-800"
+                  disabled={Boolean(activeActionKey)}
                   onClick={() =>
                     void runAction({
                       action: "needs_clarification",
@@ -193,6 +215,7 @@ export function ProposalDetailClient({
                 </button>
                 <button
                   className="rounded-xl border border-stone-400 px-4 py-3 text-sm font-medium text-stone-700"
+                  disabled={Boolean(activeActionKey)}
                   onClick={() => void runAction({ action: "reject_proposal" })}
                   type="button"
                 >
@@ -560,6 +583,7 @@ export function ProposalDetailClient({
                     <button
                       className="rounded-xl bg-emerald-800 px-4 py-3 text-sm font-medium text-white"
                       data-testid={`approve-item-${item.id}`}
+                      disabled={Boolean(activeActionKey) || item.state !== "pending_review"}
                       onClick={() => void runAction({ action: "approve_item", itemId: item.id })}
                       type="button"
                     >
@@ -567,6 +591,7 @@ export function ProposalDetailClient({
                     </button>
                     <button
                       className="rounded-xl border border-stone-300 px-4 py-3 text-sm font-medium"
+                      disabled={Boolean(activeActionKey) || item.state !== "pending_review"}
                       onClick={() => void runAction({ action: "reject_item", itemId: item.id })}
                       type="button"
                     >
@@ -574,6 +599,7 @@ export function ProposalDetailClient({
                     </button>
                     <button
                       className="rounded-xl border border-orange-600 px-4 py-3 text-sm font-medium text-orange-800"
+                      disabled={Boolean(activeActionKey) || item.state !== "pending_review"}
                       onClick={() =>
                         void runAction({
                           action: "needs_clarification",

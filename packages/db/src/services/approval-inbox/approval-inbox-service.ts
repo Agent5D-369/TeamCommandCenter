@@ -25,6 +25,24 @@ const PATCH_META_KEYS = new Set([
   "reviewHistory"
 ]);
 
+function isResolvedProposalState(state: ProposalState) {
+  return state === "approved" || state === "rejected";
+}
+
+export function buildApprovalActionIdempotencyKey(action: ApprovalAction) {
+  return [
+    "approval",
+    action.proposalId,
+    action.action,
+    action.itemId ?? "all",
+    action.assignOwnerUserId ?? "none",
+    action.decisionSummary ?? "none",
+    action.clarificationPrompt ?? "none",
+    action.requiredFields.join(","),
+    JSON.stringify(action.edit ?? {})
+  ].join(":");
+}
+
 function toRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value)
     ? (value as Record<string, unknown>)
@@ -100,19 +118,23 @@ function aggregateProposalState(itemStates: ProposalState[]): ProposalState {
     return "pending_review";
   }
 
-  if (itemStates.every((state) => state === "approved")) {
-    return "approved";
-  }
-
   if (itemStates.some((state) => state === "needs_clarification")) {
     return "needs_clarification";
+  }
+
+  if (itemStates.some((state) => state === "pending_review")) {
+    return "pending_review";
+  }
+
+  if (itemStates.some((state) => state === "approved")) {
+    return "approved";
   }
 
   if (itemStates.every((state) => state === "rejected")) {
     return "rejected";
   }
 
-  return "pending_review";
+  return "approved";
 }
 
 function isoString(value: Date) {
@@ -229,10 +251,11 @@ function buildEditOverlay(action: ApprovalAction) {
 
 export function createApprovalInboxService(prisma: PrismaClient) {
   const repository = createApprovalInboxRepository(prisma);
-  const eventLogRepository = createEventLogRepository(prisma);
   const rolloutControls = createRolloutControlsService(prisma);
 
   async function saveItemEdit(
+    repository: ReturnType<typeof createApprovalInboxRepository>,
+    eventLogRepository: ReturnType<typeof createEventLogRepository>,
     proposalId: string,
     itemId: string,
     actorUserId: string | null,
@@ -296,6 +319,8 @@ export function createApprovalInboxService(prisma: PrismaClient) {
   }
 
   async function applyApprovedItem(
+    repository: ReturnType<typeof createApprovalInboxRepository>,
+    eventLogRepository: ReturnType<typeof createEventLogRepository>,
     detail: ApprovalProposalDetail,
     itemId: string,
     actorUserId: string | null,
@@ -313,13 +338,19 @@ export function createApprovalInboxService(prisma: PrismaClient) {
       throw new Error(`Proposal item ${itemId} was not found.`);
     }
 
+    if (item.state === "approved") {
+      return;
+    }
+
     const finalPatch = mergeFinalPatch(item.patchJson);
     const firstReceiptId = item.receipts[0]?.id ?? null;
     let createdRecord: { type: string; id: string } | null = null;
 
     if (item.targetType === "task") {
-      if (item.targetId) {
-        const updated = await repository.updateTask(item.targetId, {
+      const existingTask = (item.targetId ? { id: item.targetId } : null) ?? await repository.findTaskByProposalItemId(item.id);
+
+      if (existingTask?.id) {
+        const updated = await repository.updateTask(existingTask.id, {
           queueId: typeof finalPatch.queueId === "string" ? finalPatch.queueId : proposalRecord.interaction.queueId,
           ownerUserId: typeof finalPatch.ownerUserId === "string" ? finalPatch.ownerUserId : null,
           title: typeof finalPatch.title === "string" ? finalPatch.title : item.title,
@@ -334,31 +365,60 @@ export function createApprovalInboxService(prisma: PrismaClient) {
         });
         createdRecord = { type: "task", id: updated.id };
       } else {
-        const created = await repository.createTask({
-          tenantId: proposalRecord.tenantId,
-          queueId:
-            typeof finalPatch.queueId === "string"
-              ? finalPatch.queueId
-              : proposalRecord.interaction.queueId,
-          projectId: proposalRecord.interaction.projectId,
-          ownerUserId: typeof finalPatch.ownerUserId === "string" ? finalPatch.ownerUserId : null,
-          interactionId: proposalRecord.interactionId,
-          proposalItemId: item.id,
-          title: typeof finalPatch.title === "string" ? finalPatch.title : item.title,
-          description:
-            typeof finalPatch.description === "string"
-              ? finalPatch.description
-              : item.description,
-          dueAt:
-            typeof finalPatch.dueAt === "string" && finalPatch.dueAt.length > 0
-              ? new Date(finalPatch.dueAt)
-              : null
+        try {
+          const created = await repository.createTask({
+            tenantId: proposalRecord.tenantId,
+            queueId:
+              typeof finalPatch.queueId === "string"
+                ? finalPatch.queueId
+                : proposalRecord.interaction.queueId,
+            projectId: proposalRecord.interaction.projectId,
+            ownerUserId: typeof finalPatch.ownerUserId === "string" ? finalPatch.ownerUserId : null,
+            interactionId: proposalRecord.interactionId,
+            proposalItemId: item.id,
+            title: typeof finalPatch.title === "string" ? finalPatch.title : item.title,
+            description:
+              typeof finalPatch.description === "string"
+                ? finalPatch.description
+                : item.description,
+            dueAt:
+              typeof finalPatch.dueAt === "string" && finalPatch.dueAt.length > 0
+                ? new Date(finalPatch.dueAt)
+                : null
+          });
+          createdRecord = { type: "task", id: created.id };
+        } catch {
+          const recoveredTask = await repository.findTaskByProposalItemId(item.id);
+
+          if (!recoveredTask) {
+            throw new Error(`Task apply failed for proposal item ${item.id}.`);
+          }
+
+          const updated = await repository.updateTask(recoveredTask.id, {
+            queueId: typeof finalPatch.queueId === "string" ? finalPatch.queueId : proposalRecord.interaction.queueId,
+            ownerUserId: typeof finalPatch.ownerUserId === "string" ? finalPatch.ownerUserId : null,
+            title: typeof finalPatch.title === "string" ? finalPatch.title : item.title,
+            description:
+              typeof finalPatch.description === "string"
+                ? finalPatch.description
+                : item.description,
+            dueAt:
+              typeof finalPatch.dueAt === "string" && finalPatch.dueAt.length > 0
+                ? new Date(finalPatch.dueAt)
+                : null
+          });
+          createdRecord = { type: "task", id: updated.id };
+        }
+        await repository.updateProposalItem(item.id, {
+          targetId: createdRecord.id
         });
-        createdRecord = { type: "task", id: created.id };
       }
     } else if (item.targetType === "decision") {
-      if (item.targetId) {
-        const updated = await repository.updateDecision(item.targetId, {
+      const existingDecision =
+        (item.targetId ? { id: item.targetId } : null) ?? await repository.findDecisionByProposalItemId(item.id);
+
+      if (existingDecision?.id) {
+        const updated = await repository.updateDecision(existingDecision.id, {
           wording: typeof finalPatch.wording === "string" ? finalPatch.wording : item.title,
           confidence:
             typeof toRecord(item.patchJson).confidence === "number"
@@ -367,20 +427,40 @@ export function createApprovalInboxService(prisma: PrismaClient) {
         });
         createdRecord = { type: "decision", id: updated.id };
       } else {
-        const created = await repository.createDecision({
-          tenantId: proposalRecord.tenantId,
-          interactionId: proposalRecord.interactionId,
-          receiptId: firstReceiptId,
-          proposalId: proposalRecord.id,
-          proposalItemId: item.id,
-          createdByUserId: actorUserId,
-          wording: typeof finalPatch.wording === "string" ? finalPatch.wording : item.title,
-          confidence:
-            typeof toRecord(item.patchJson).confidence === "number"
-              ? (toRecord(item.patchJson).confidence as number)
-              : 0.7
+        try {
+          const created = await repository.createDecision({
+            tenantId: proposalRecord.tenantId,
+            interactionId: proposalRecord.interactionId,
+            receiptId: firstReceiptId,
+            proposalId: proposalRecord.id,
+            proposalItemId: item.id,
+            createdByUserId: actorUserId,
+            wording: typeof finalPatch.wording === "string" ? finalPatch.wording : item.title,
+            confidence:
+              typeof toRecord(item.patchJson).confidence === "number"
+                ? (toRecord(item.patchJson).confidence as number)
+                : 0.7
+          });
+          createdRecord = { type: "decision", id: created.id };
+        } catch {
+          const recoveredDecision = await repository.findDecisionByProposalItemId(item.id);
+
+          if (!recoveredDecision) {
+            throw new Error(`Decision apply failed for proposal item ${item.id}.`);
+          }
+
+          const updated = await repository.updateDecision(recoveredDecision.id, {
+            wording: typeof finalPatch.wording === "string" ? finalPatch.wording : item.title,
+            confidence:
+              typeof toRecord(item.patchJson).confidence === "number"
+                ? (toRecord(item.patchJson).confidence as number)
+                : 0.7
+          });
+          createdRecord = { type: "decision", id: updated.id };
+        }
+        await repository.updateProposalItem(item.id, {
+          targetId: createdRecord.id
         });
-        createdRecord = { type: "decision", id: created.id };
       }
     } else if (item.targetType === "profile") {
       const profileInput = {
@@ -399,9 +479,13 @@ export function createApprovalInboxService(prisma: PrismaClient) {
       } else {
         const created = await repository.createProfile(proposalRecord.tenantId, profileInput);
         createdRecord = { type: "profile", id: created.id };
+        await repository.updateProposalItem(item.id, {
+          targetId: created.id
+        });
       }
     } else if (item.targetType === "draft_reply") {
-      const existingDraftReply = proposalRecord.draftReplies[0] ?? null;
+      const existingDraftReply =
+        proposalRecord.draftReplies[0] ?? (await repository.findDraftReplyByProposalId(proposalRecord.id));
       const replyInput = {
         subject: typeof finalPatch.subject === "string" ? finalPatch.subject : null,
         bodyText:
@@ -419,18 +503,29 @@ export function createApprovalInboxService(prisma: PrismaClient) {
         const updated = await repository.updateDraftReply(existingDraftReply.id, replyInput);
         createdRecord = { type: "draft_reply", id: updated.id };
       } else {
-        const created = await repository.createDraftReply({
-          tenantId: proposalRecord.tenantId,
-          interactionId: proposalRecord.interactionId,
-          proposalId: proposalRecord.id,
-          approvedByUserId: actorUserId,
-          subject: replyInput.subject,
-          bodyText: replyInput.bodyText,
-          approvalState: "approved",
-          copyOnlyMode: true,
-          approvedAt: replyInput.approvedAt
-        });
-        createdRecord = { type: "draft_reply", id: created.id };
+        try {
+          const created = await repository.createDraftReply({
+            tenantId: proposalRecord.tenantId,
+            interactionId: proposalRecord.interactionId,
+            proposalId: proposalRecord.id,
+            approvedByUserId: actorUserId,
+            subject: replyInput.subject,
+            bodyText: replyInput.bodyText,
+            approvalState: "approved",
+            copyOnlyMode: true,
+            approvedAt: replyInput.approvedAt
+          });
+          createdRecord = { type: "draft_reply", id: created.id };
+        } catch {
+          const recoveredDraftReply = await repository.findDraftReplyByProposalId(proposalRecord.id);
+
+          if (!recoveredDraftReply) {
+            throw new Error(`Draft reply apply failed for proposal ${proposalRecord.id}.`);
+          }
+
+          const updated = await repository.updateDraftReply(recoveredDraftReply.id, replyInput);
+          createdRecord = { type: "draft_reply", id: updated.id };
+        }
       }
     }
 
@@ -490,202 +585,345 @@ export function createApprovalInboxService(prisma: PrismaClient) {
       }
 
       const detail = buildDetail(proposal);
-      const createdRecords: Array<{ type: string; id: string }> = [];
-      const changedItemIds: string[] = [];
       const actorUserId = action.actorUserId ?? null;
-      const run = await repository.startApprovalRun({
-        tenantId: proposal.tenantId,
-        proposalId: proposal.id,
-        interactionId: proposal.interactionId,
-        actorUserId,
-        action: action.action
-      });
+      const baseIdempotencyKey = buildApprovalActionIdempotencyKey(action);
+      const existingRun = await repository.findApprovalRunByIdempotencyKey(
+        proposal.tenantId,
+        baseIdempotencyKey
+      );
+
+      if (existingRun?.status === "succeeded") {
+        const refreshedProposal = await repository.getProposalDetail(action.proposalId);
+        const refreshedState = refreshedProposal
+          ? aggregateProposalState(refreshedProposal.items.map((item) => item.state))
+          : detail.status;
+
+        return approvalActionResultSchema.parse({
+          ok: true,
+          proposalId: proposal.id,
+          proposalState: refreshedState,
+          changedItemIds: [],
+          createdRecords: [],
+          message: `No-op: ${action.action.replace(/_/g, " ")} was already applied.`
+        });
+      }
+
+      if (existingRun?.status === "running") {
+        return approvalActionResultSchema.parse({
+          ok: true,
+          proposalId: proposal.id,
+          proposalState: detail.status,
+          changedItemIds: [],
+          createdRecords: [],
+          message: `Approval action ${action.action.replace(/_/g, " ")} is already in progress.`
+        });
+      }
+
+      const run = existingRun?.status === "failed"
+        ? await repository.restartApprovalRun(existingRun.id)
+        : await repository.startApprovalRun({
+            tenantId: proposal.tenantId,
+            proposalId: proposal.id,
+            interactionId: proposal.interactionId,
+            actorUserId,
+            action: action.action,
+            idempotencyKey: baseIdempotencyKey
+          });
 
       try {
-        if (action.action === "edit_item") {
-          if (!action.itemId) {
-            throw new Error("Item edit requires an itemId.");
+        const result = await prisma.$transaction(async (tx) => {
+          const transactionRepository = createApprovalInboxRepository(tx);
+          const transactionEventLogRepository = createEventLogRepository(tx);
+          const createdRecords: Array<{ type: string; id: string }> = [];
+          const changedItemIds: string[] = [];
+          const transactionProposal = await transactionRepository.getProposalDetail(action.proposalId);
+
+          if (!transactionProposal) {
+            throw new Error(`Proposal ${action.proposalId} was not found.`);
           }
 
-          const overlay = buildEditOverlay(action);
-          await saveItemEdit(action.proposalId, action.itemId, actorUserId, overlay);
-          changedItemIds.push(action.itemId);
-        } else if (action.action === "approve_item") {
-          if (!action.itemId) {
-            throw new Error("Approve item requires an itemId.");
-          }
+          const transactionDetail = buildDetail(transactionProposal);
 
-          await applyApprovedItem(detail, action.itemId, actorUserId, createdRecords);
-          changedItemIds.push(action.itemId);
-        } else if (action.action === "approve_all") {
-          for (const item of detail.items.filter((candidate) => candidate.state === "pending_review")) {
-            await applyApprovedItem(detail, item.id, actorUserId, createdRecords);
-            changedItemIds.push(item.id);
-          }
-        } else if (action.action === "reject_item") {
-          if (!action.itemId) {
-            throw new Error("Reject item requires an itemId.");
-          }
-
-          await repository.updateProposalItem(action.itemId, {
-            state: "rejected"
-          });
-          changedItemIds.push(action.itemId);
-          await eventLogRepository.append({
-            tenantId: proposal.tenantId,
-            entityType: "proposal_item",
-            entityId: action.itemId,
-            eventType: "proposal_item.rejected",
-            actorType: actorUserId ? "user" : "system",
-            actorUserId,
-            payloadJson: {
-              proposalId: proposal.id
+          if (action.action === "edit_item") {
+            if (!action.itemId) {
+              throw new Error("Item edit requires an itemId.");
             }
-          });
-        } else if (action.action === "reject_proposal") {
-          for (const item of proposal.items.filter((candidate) => candidate.state !== "approved")) {
-            await repository.updateProposalItem(item.id, {
+
+            const overlay = buildEditOverlay(action);
+            await saveItemEdit(
+              transactionRepository,
+              transactionEventLogRepository,
+              action.proposalId,
+              action.itemId,
+              actorUserId,
+              overlay
+            );
+            changedItemIds.push(action.itemId);
+          } else if (action.action === "approve_item") {
+            if (!action.itemId) {
+              throw new Error("Approve item requires an itemId.");
+            }
+
+            const targetItem = transactionDetail.items.find((item) => item.id === action.itemId);
+
+            if (!targetItem) {
+              throw new Error(`Proposal item ${action.itemId} was not found.`);
+            }
+
+            if (targetItem.state === "pending_review") {
+              await applyApprovedItem(
+                transactionRepository,
+                transactionEventLogRepository,
+                transactionDetail,
+                action.itemId,
+                actorUserId,
+                createdRecords
+              );
+              changedItemIds.push(action.itemId);
+            }
+          } else if (action.action === "approve_all") {
+            for (const item of transactionDetail.items.filter((candidate) => candidate.state === "pending_review")) {
+              await applyApprovedItem(
+                transactionRepository,
+                transactionEventLogRepository,
+                transactionDetail,
+                item.id,
+                actorUserId,
+                createdRecords
+              );
+              changedItemIds.push(item.id);
+            }
+          } else if (action.action === "reject_item") {
+            if (!action.itemId) {
+              throw new Error("Reject item requires an itemId.");
+            }
+
+            await transactionRepository.updateProposalItem(action.itemId, {
               state: "rejected"
             });
-            changedItemIds.push(item.id);
-          }
-        } else if (action.action === "needs_clarification") {
-          const patchSetJson = {
-            ...toRecord(proposal.patchSetJson),
-            clarificationPrompt: action.clarificationPrompt ?? "Need one more precise detail before approval.",
-            requiredFields: action.requiredFields,
-            clarificationUpdatedAt: new Date().toISOString()
-          };
-
-          if (action.itemId) {
-            await repository.updateProposalItem(action.itemId, {
-              state: "needs_clarification"
-            });
             changedItemIds.push(action.itemId);
-          } else {
-            for (const item of proposal.items.filter((candidate) => candidate.state === "pending_review")) {
-              await repository.updateProposalItem(item.id, {
-                state: "needs_clarification"
+            await transactionEventLogRepository.append({
+              tenantId: transactionProposal.tenantId,
+              entityType: "proposal_item",
+              entityId: action.itemId,
+              eventType: "proposal_item.rejected",
+              actorType: actorUserId ? "user" : "system",
+              actorUserId,
+              payloadJson: {
+                proposalId: transactionProposal.id
+              }
+            });
+          } else if (action.action === "reject_proposal") {
+            for (const item of transactionProposal.items.filter((candidate) => candidate.state !== "approved")) {
+              await transactionRepository.updateProposalItem(item.id, {
+                state: "rejected"
               });
               changedItemIds.push(item.id);
             }
-          }
+          } else if (action.action === "needs_clarification") {
+            const patchSetJson = {
+              ...toRecord(transactionProposal.patchSetJson),
+              clarificationPrompt: action.clarificationPrompt ?? "Need one more precise detail before approval.",
+              requiredFields: action.requiredFields,
+              clarificationUpdatedAt: new Date().toISOString()
+            };
 
-          await repository.updateProposalPatchSet(action.proposalId, patchSetJson, action.decisionSummary ?? proposal.decisionSummary);
-        } else if (action.action === "batch_low_risk_thread") {
-          const threadKey = proposal.interaction.sourceThreadKey;
-
-          if (!threadKey) {
-            throw new Error("Low-risk thread approval requires a thread key.");
-          }
-
-          const threadProposals = await prisma.proposal.findMany({
-            where: {
-              tenantId: proposal.tenantId,
-              state: "pending_review",
-              deletedAt: null,
-              interaction: {
-                sourceThreadKey: threadKey
+            if (action.itemId) {
+              await transactionRepository.updateProposalItem(action.itemId, {
+                state: "needs_clarification"
+              });
+              changedItemIds.push(action.itemId);
+            } else {
+              for (const item of transactionProposal.items.filter((candidate) => candidate.state === "pending_review")) {
+                await transactionRepository.updateProposalItem(item.id, {
+                  state: "needs_clarification"
+                });
+                changedItemIds.push(item.id);
               }
-            },
-            include: {
-              interaction: {
-                include: {
-                  queue: true,
-                  source: true
+            }
+
+            await transactionRepository.updateProposalPatchSet(
+              action.proposalId,
+              patchSetJson,
+              action.decisionSummary ?? transactionProposal.decisionSummary
+            );
+          } else if (action.action === "batch_low_risk_thread") {
+            const threadKey = transactionProposal.interaction.sourceThreadKey;
+
+            if (!threadKey) {
+              throw new Error("Low-risk thread approval requires a thread key.");
+            }
+
+            const threadProposals = await tx.proposal.findMany({
+              where: {
+                tenantId: transactionProposal.tenantId,
+                state: "pending_review",
+                deletedAt: null,
+                interaction: {
+                  sourceThreadKey: threadKey
                 }
               },
-              items: {
-                where: {
-                  deletedAt: null
+              include: {
+                interaction: {
+                  include: {
+                    queue: true,
+                    source: true
+                  }
                 },
-                include: {
-                  receipts: true
-                }
-              },
-              draftReplies: {
-                where: {
-                  deletedAt: null
-                },
-                orderBy: {
-                  createdAt: "desc"
-                },
-                take: 1
-              },
-              tenant: {
-                include: {
-                  memberships: {
-                    where: {
-                      deletedAt: null
-                    },
-                    include: {
-                      user: true
-                    }
+                items: {
+                  where: {
+                    deletedAt: null
                   },
-                  queues: {
-                    where: {
-                      deletedAt: null
+                  include: {
+                    receipts: true
+                  }
+                },
+                draftReplies: {
+                  where: {
+                    deletedAt: null
+                  },
+                  orderBy: {
+                    createdAt: "desc"
+                  },
+                  take: 1
+                },
+                tenant: {
+                  include: {
+                    memberships: {
+                      where: {
+                        deletedAt: null
+                      },
+                      include: {
+                        user: true
+                      }
+                    },
+                    queues: {
+                      where: {
+                        deletedAt: null
+                      }
                     }
                   }
                 }
               }
+            });
+
+            for (const threadProposal of threadProposals) {
+              const threadDetail = buildDetail(threadProposal);
+
+              for (const item of threadDetail.items.filter((candidate) => candidate.state === "pending_review" && candidate.riskScore <= LOW_RISK_THRESHOLD)) {
+                await applyApprovedItem(
+                  transactionRepository,
+                  transactionEventLogRepository,
+                  threadDetail,
+                  item.id,
+                  actorUserId,
+                  createdRecords
+                );
+                changedItemIds.push(item.id);
+              }
             }
-          });
+          } else if (action.action === "batch_except_profile_updates") {
+            for (const item of transactionDetail.items.filter((candidate) => candidate.state === "pending_review" && candidate.targetType !== "profile")) {
+              await applyApprovedItem(
+                transactionRepository,
+                transactionEventLogRepository,
+                transactionDetail,
+                item.id,
+                actorUserId,
+                createdRecords
+              );
+              changedItemIds.push(item.id);
+            }
+          } else if (action.action === "assign_owner_and_approve") {
+            if (!action.assignOwnerUserId) {
+              throw new Error("Assign owner batch action requires assignOwnerUserId.");
+            }
 
-          for (const threadProposal of threadProposals) {
-            const threadDetail = buildDetail(threadProposal);
+            for (const item of transactionProposal.items.filter((candidate) => candidate.state === "pending_review" && candidate.targetType === "task")) {
+              await saveItemEdit(transactionRepository, transactionEventLogRepository, action.proposalId, item.id, actorUserId, {
+                ownerUserId: action.assignOwnerUserId
+              });
+            }
 
-            for (const item of threadDetail.items.filter((candidate) => candidate.state === "pending_review" && candidate.riskScore <= LOW_RISK_THRESHOLD)) {
-              await applyApprovedItem(threadDetail, item.id, actorUserId, createdRecords);
+            const refreshedProposal = await transactionRepository.getProposalDetail(action.proposalId);
+
+            if (!refreshedProposal) {
+              throw new Error(`Proposal ${action.proposalId} was not found after owner assignment.`);
+            }
+
+            const refreshedDetail = buildDetail(refreshedProposal);
+
+            for (const item of refreshedDetail.items.filter((candidate) => candidate.state === "pending_review")) {
+              await applyApprovedItem(
+                transactionRepository,
+                transactionEventLogRepository,
+                refreshedDetail,
+                item.id,
+                actorUserId,
+                createdRecords
+              );
               changedItemIds.push(item.id);
             }
           }
-        } else if (action.action === "batch_except_profile_updates") {
-          for (const item of detail.items.filter((candidate) => candidate.state === "pending_review" && candidate.targetType !== "profile")) {
-            await applyApprovedItem(detail, item.id, actorUserId, createdRecords);
-            changedItemIds.push(item.id);
-          }
-        } else if (action.action === "assign_owner_and_approve") {
-          if (!action.assignOwnerUserId) {
-            throw new Error("Assign owner batch action requires assignOwnerUserId.");
+
+          const refreshedProposal = await transactionRepository.getProposalDetail(action.proposalId);
+
+          if (!refreshedProposal) {
+            throw new Error(`Proposal ${action.proposalId} was not found after action.`);
           }
 
-          for (const item of proposal.items.filter((candidate) => candidate.state === "pending_review" && candidate.targetType === "task")) {
-            await saveItemEdit(action.proposalId, item.id, actorUserId, {
-              ownerUserId: action.assignOwnerUserId
-            });
-          }
+          const nextProposalState =
+            action.action === "reject_proposal"
+              ? "rejected"
+              : action.action === "needs_clarification"
+                ? "needs_clarification"
+                : aggregateProposalState(refreshedProposal.items.map((item) => item.state));
 
-          const refreshed = await this.getProposalDetail(action.proposalId);
+          await transactionRepository.updateProposalState(
+            action.proposalId,
+            nextProposalState,
+            actorUserId,
+            action.decisionSummary ?? refreshedProposal.decisionSummary
+          );
+          await transactionRepository.updateInteractionStatus(
+            transactionProposal.interactionId,
+            nextProposalState === "approved"
+              ? "approved"
+              : nextProposalState === "rejected"
+                ? "rejected"
+                : nextProposalState === "needs_clarification"
+                  ? "needs_clarification"
+                  : "proposed"
+          );
 
-          for (const item of refreshed.items.filter((candidate) => candidate.state === "pending_review")) {
-            await applyApprovedItem(refreshed, item.id, actorUserId, createdRecords);
-            changedItemIds.push(item.id);
-          }
-        }
+          await transactionEventLogRepository.append({
+            tenantId: transactionProposal.tenantId,
+            entityType: "proposal",
+            entityId: transactionProposal.id,
+            eventType: `proposal.${action.action}`,
+            actorType: actorUserId ? "user" : "system",
+            actorUserId,
+            payloadJson: {
+              changedItemIds,
+              createdRecords,
+              nextProposalState
+            }
+          });
 
-        const refreshedProposal = await repository.getProposalDetail(action.proposalId);
+          return approvalActionResultSchema.parse({
+            ok: true,
+            proposalId: transactionProposal.id,
+            proposalState: nextProposalState,
+            changedItemIds,
+            createdRecords,
+            message:
+              changedItemIds.length === 0 && createdRecords.length === 0
+                ? `No-op: ${action.action.replace(/_/g, " ")} was already applied.`
+                : `Applied ${action.action.replace(/_/g, " ")} to proposal ${transactionProposal.id}.`
+          });
+        });
 
-        if (!refreshedProposal) {
-          throw new Error(`Proposal ${action.proposalId} was not found after action.`);
-        }
-
-        const nextProposalState =
-          action.action === "reject_proposal"
-            ? "rejected"
-            : action.action === "needs_clarification"
-              ? "needs_clarification"
-              : aggregateProposalState(refreshedProposal.items.map((item) => item.state));
-
-        await repository.updateProposalState(
-          action.proposalId,
-          nextProposalState,
-          actorUserId,
-          action.decisionSummary ?? refreshedProposal.decisionSummary
-        );
-        await repository.updateInteractionStatus(proposal.interactionId, nextProposalState === "approved" ? "approved" : nextProposalState === "rejected" ? "rejected" : nextProposalState === "needs_clarification" ? "needs_clarification" : "proposed");
-
-        if (nextProposalState === "approved") {
+        if (result.proposalState === "approved" && !isResolvedProposalState(detail.status)) {
           await rolloutControls.recordUsage(proposal.tenantId, [
             {
               metricKey: "approvals_completed",
@@ -694,34 +932,9 @@ export function createApprovalInboxService(prisma: PrismaClient) {
           ]);
         }
 
-        await eventLogRepository.append({
-          tenantId: proposal.tenantId,
-          entityType: "proposal",
-          entityId: proposal.id,
-          eventType: `proposal.${action.action}`,
-          actorType: actorUserId ? "user" : "system",
-          actorUserId,
-          payloadJson: {
-            changedItemIds,
-            createdRecords,
-            nextProposalState
-          }
-        });
+        await repository.finishApprovalRun(run.id, "succeeded", result);
 
-        await repository.finishApprovalRun(run.id, "succeeded", {
-          changedItemIds,
-          createdRecords,
-          proposalState: nextProposalState
-        });
-
-        return approvalActionResultSchema.parse({
-          ok: true,
-          proposalId: proposal.id,
-          proposalState: nextProposalState,
-          changedItemIds,
-          createdRecords,
-          message: `Applied ${action.action.replace(/_/g, " ")} to proposal ${proposal.id}.`
-        });
+        return result;
       } catch (error) {
         await repository.finishApprovalRun(
           run.id,

@@ -654,6 +654,7 @@ model Task {
   proposalItem   ProposalItem? @relation(fields: [proposalItemId], references: [id], onDelete: SetNull, onUpdate: Cascade)
 
   @@index([tenantId, status, dueAt])
+  @@unique([proposalItemId])
 }
 
 model Decision {
@@ -678,6 +679,7 @@ model Decision {
   createdByUser   User?         @relation(fields: [createdByUserId], references: [id], onDelete: SetNull, onUpdate: Cascade)
 
   @@index([tenantId, kind, createdAt])
+  @@unique([proposalItemId])
 }
 
 model DraftReply {
@@ -702,6 +704,7 @@ model DraftReply {
   approvedByUser   User?           @relation("DraftReplyApprovedByUser", fields: [approvedByUserId], references: [id], onDelete: SetNull, onUpdate: Cascade)
 
   @@index([tenantId, approvalState, createdAt])
+  @@unique([proposalId])
 }
 
 model MemoryCard {

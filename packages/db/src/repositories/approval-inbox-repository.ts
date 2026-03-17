@@ -1,10 +1,12 @@
 import type { Prisma, PrismaClient, ProposalState, QueueKey } from "@prisma/client";
 
+type ApprovalInboxDbClient = PrismaClient | Prisma.TransactionClient;
+
 function toJson(value: Record<string, unknown> | Array<unknown>): Prisma.InputJsonValue {
   return value as Prisma.InputJsonValue;
 }
 
-export function createApprovalInboxRepository(prisma: PrismaClient) {
+export function createApprovalInboxRepository(prisma: ApprovalInboxDbClient) {
   return {
     async getTenantBySlug(slug: string) {
       return prisma.tenant.findUnique({
@@ -17,6 +19,9 @@ export function createApprovalInboxRepository(prisma: PrismaClient) {
         where: {
           tenantId,
           deletedAt: null,
+          state: {
+            in: ["pending_review", "needs_clarification"]
+          },
           interaction: {
             deletedAt: null,
             queue: {
@@ -140,6 +145,7 @@ export function createApprovalInboxRepository(prisma: PrismaClient) {
         title?: string;
         description?: string | null;
         state?: ProposalState;
+        targetId?: string | null;
         patchJson?: Record<string, unknown>;
       }
     ) {
@@ -155,6 +161,10 @@ export function createApprovalInboxRepository(prisma: PrismaClient) {
 
       if (data.state !== undefined) {
         updateData.state = data.state;
+      }
+
+      if (data.targetId !== undefined) {
+        updateData.targetId = data.targetId;
       }
 
       if (data.patchJson !== undefined) {
@@ -398,12 +408,54 @@ export function createApprovalInboxRepository(prisma: PrismaClient) {
       });
     },
 
+    async findTaskByProposalItemId(proposalItemId: string) {
+      return prisma.task.findFirst({
+        where: {
+          proposalItemId,
+          deletedAt: null
+        }
+      });
+    },
+
+    async findDecisionByProposalItemId(proposalItemId: string) {
+      return prisma.decision.findFirst({
+        where: {
+          proposalItemId,
+          deletedAt: null
+        }
+      });
+    },
+
+    async findDraftReplyByProposalId(proposalId: string) {
+      return prisma.draftReply.findFirst({
+        where: {
+          proposalId,
+          deletedAt: null
+        },
+        orderBy: {
+          createdAt: "desc"
+        }
+      });
+    },
+
+    async findApprovalRunByIdempotencyKey(tenantId: string, idempotencyKey: string) {
+      return prisma.processingRun.findUnique({
+        where: {
+          tenantId_idempotencyKey: {
+            tenantId,
+            idempotencyKey
+          }
+        }
+      });
+    },
+
     async startApprovalRun(input: {
       tenantId: string;
       proposalId: string;
       interactionId: string;
       actorUserId?: string | null;
       action: string;
+      idempotencyKey: string;
     }) {
       return prisma.processingRun.create({
         data: {
@@ -412,13 +464,31 @@ export function createApprovalInboxRepository(prisma: PrismaClient) {
           proposalId: input.proposalId,
           runType: "approval_apply",
           status: "running",
-          idempotencyKey: `approval:${input.proposalId}:${input.action}:${Date.now()}`,
+          idempotencyKey: input.idempotencyKey,
           inputJson: toJson({
             actorUserId: input.actorUserId ?? null,
             action: input.action
           }),
           outputJson: toJson({}),
           startedAt: new Date()
+        }
+      });
+    },
+
+    async restartApprovalRun(runId: string) {
+      return prisma.processingRun.update({
+        where: {
+          id: runId
+        },
+        data: {
+          status: "running",
+          attempt: {
+            increment: 1
+          },
+          errorCode: null,
+          errorMessage: null,
+          startedAt: new Date(),
+          finishedAt: null
         }
       });
     },
