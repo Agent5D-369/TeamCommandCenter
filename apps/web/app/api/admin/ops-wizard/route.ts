@@ -1,18 +1,25 @@
-import {
-  createDefaultWizardState,
-  opsAdminWizardStateSchema,
-  wizardStepSchema
-} from "@operator-inbox/shared";
-import { getServerRuntimeConfig } from "@operator-inbox/config";
+import { opsAdminWizardStateSchema, wizardStepSchema, z } from "@operator-inbox/shared";
 import { getOpsAdminWizardState, prisma, saveOpsAdminWizardState } from "@operator-inbox/db";
+import { getSessionFromRequest, requireTenantMembership } from "@/lib/auth";
+import { HttpError, jsonError, parseJsonBody } from "@/lib/http";
 
-const runtime = getServerRuntimeConfig();
+const wizardRequestSchema = z.object({
+  tenantSlug: z.string().default("quicklaunch-demo"),
+  currentStep: wizardStepSchema.default("tenant_basics"),
+  state: opsAdminWizardStateSchema
+});
 
 export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url);
-  const tenantSlug = searchParams.get("tenantSlug") ?? "quicklaunch-demo";
-
   try {
+    const { searchParams } = new URL(request.url);
+    const tenantSlug = searchParams.get("tenantSlug") ?? "quicklaunch-demo";
+    const session = getSessionFromRequest(request);
+
+    if (!session) {
+      throw new HttpError(401, "Authentication required.");
+    }
+
+    await requireTenantMembership(prisma, tenantSlug, session, ["admin"]);
     const state = await getOpsAdminWizardState(prisma, tenantSlug);
 
     return Response.json({
@@ -22,45 +29,30 @@ export async function GET(request: Request) {
       state
     });
   } catch (error) {
-    if (!runtime.demoMode) {
-      return Response.json(
-        {
-          ok: false,
-          message: error instanceof Error ? error.message : "Failed to load wizard state."
-        },
-        { status: 500 }
-      );
-    }
-
-    const fallback = createDefaultWizardState({
-      tenantName: "QuickLaunch Demo Tenant",
-      tenantSlug,
-      adminName: "Demo Admin",
-      adminEmail: "admin@quicklaunch.demo"
-    });
-
-    return Response.json({
-      ok: true,
-      tenantSlug,
-      persistence: "demo-fallback",
-      state: fallback
-    });
+    return jsonError(error, "admin.ops-wizard.get");
   }
 }
 
 export async function POST(request: Request) {
-  const body = (await request.json()) as {
-    tenantSlug?: string;
-    currentStep?: string;
-    state?: unknown;
-  };
-
-  const tenantSlug = body.tenantSlug ?? "quicklaunch-demo";
-  const currentStep = wizardStepSchema.parse(body.currentStep ?? "tenant_basics");
-  const state = opsAdminWizardStateSchema.parse(body.state);
-
   try {
-    const saved = await saveOpsAdminWizardState(prisma, tenantSlug, state, currentStep);
+    const session = getSessionFromRequest(request);
+
+    if (!session) {
+      throw new HttpError(401, "Authentication required.");
+    }
+
+    const body = await parseJsonBody(request, wizardRequestSchema);
+    const tenantSlug = body.tenantSlug ?? "quicklaunch-demo";
+    await requireTenantMembership(prisma, tenantSlug, session, ["admin"]);
+    const saved = await saveOpsAdminWizardState(
+      prisma,
+      tenantSlug,
+      {
+        ...body.state,
+        gmailStatusPlaceholder: body.state.gmailStatusPlaceholder ?? "not_configured"
+      },
+      body.currentStep ?? "tenant_basics"
+    );
 
     return Response.json({
       ok: true,
@@ -68,23 +60,6 @@ export async function POST(request: Request) {
       state: saved
     });
   } catch (error) {
-    if (!runtime.demoMode) {
-      return Response.json(
-        {
-          ok: false,
-          message: error instanceof Error ? error.message : "Failed to save wizard state."
-        },
-        { status: 500 }
-      );
-    }
-
-    return Response.json({
-      ok: true,
-      persistence: "demo-fallback",
-      state: {
-        ...state,
-        currentStep
-      }
-    });
+    return jsonError(error, "admin.ops-wizard.post");
   }
 }

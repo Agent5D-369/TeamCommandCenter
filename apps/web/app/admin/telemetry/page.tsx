@@ -1,5 +1,6 @@
 import { createProposalQualityTelemetryService, prisma } from "@operator-inbox/db";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { requireAppSession, requireTenantMembership } from "@/lib/auth";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -12,8 +13,10 @@ export default async function AdminTelemetryPage({
 }: {
   searchParams: SearchParams;
 }) {
+  const session = await requireAppSession();
   const params = await searchParams;
-  const tenantSlug = typeof params.tenant === "string" ? params.tenant : "quicklaunch-demo";
+  const tenantSlug = typeof params.tenant === "string" ? params.tenant : session.tenantSlug;
+  await requireTenantMembership(prisma, tenantSlug, session, ["admin"]);
   const start = typeof params.start === "string" ? params.start : null;
   const end = typeof params.end === "string" ? params.end : null;
   const telemetry = await createProposalQualityTelemetryService(prisma).getSummary(

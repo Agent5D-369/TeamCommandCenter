@@ -2,6 +2,7 @@ import Link from "next/link";
 import { createCalibrationHarnessService, prisma } from "@operator-inbox/db";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { requireAppSession, requireTenantMembership } from "@/lib/auth";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -14,8 +15,10 @@ export default async function AdminCalibrationPage({
 }: {
   searchParams: SearchParams;
 }) {
+  const session = await requireAppSession();
   const params = await searchParams;
-  const tenantSlug = typeof params.tenant === "string" ? params.tenant : "quicklaunch-demo";
+  const tenantSlug = typeof params.tenant === "string" ? params.tenant : session.tenantSlug;
+  await requireTenantMembership(prisma, tenantSlug, session, ["admin"]);
   const providerKey =
     typeof params.provider === "string" ? params.provider : "mock-openai-compatible";
   const fixtureSet = typeof params.fixtureSet === "string" ? params.fixtureSet : undefined;

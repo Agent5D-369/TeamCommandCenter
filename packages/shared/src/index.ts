@@ -10,3 +10,4 @@ export * from "./rollout-controls";
 export * from "./telegram-portal";
 export * from "./tenant-preferences";
 export * from "./vault-views";
+export { z, ZodError, type ZodType } from "zod";

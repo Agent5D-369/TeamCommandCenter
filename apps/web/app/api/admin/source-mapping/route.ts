@@ -1,14 +1,19 @@
 import { createTelegramAdminService, prisma } from "@operator-inbox/db";
 import { telegramAdminStateSchema } from "@operator-inbox/shared";
-import { getServerRuntimeConfig } from "@operator-inbox/config";
-
-const runtime = getServerRuntimeConfig();
+import { getSessionFromRequest, requireTenantMembership } from "@/lib/auth";
+import { HttpError, jsonError, parseJsonBody } from "@/lib/http";
 
 export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url);
-  const tenantSlug = searchParams.get("tenantSlug") ?? "quicklaunch-demo";
-
   try {
+    const { searchParams } = new URL(request.url);
+    const tenantSlug = searchParams.get("tenantSlug") ?? "quicklaunch-demo";
+    const session = getSessionFromRequest(request);
+
+    if (!session) {
+      throw new HttpError(401, "Authentication required.");
+    }
+
+    await requireTenantMembership(prisma, tenantSlug, session, ["admin"]);
     const state = await createTelegramAdminService(prisma).getAdminState(tenantSlug);
 
     return Response.json({
@@ -17,32 +22,20 @@ export async function GET(request: Request) {
       state
     });
   } catch (error) {
-    if (!runtime.demoMode) {
-      return Response.json(
-        {
-          ok: false,
-          message: error instanceof Error ? error.message : "Failed to load source mappings."
-        },
-        { status: 500 }
-      );
-    }
-
-    return Response.json({
-      ok: true,
-      persistence: "demo-fallback",
-      state: {
-        tenantSlug,
-        sources: [],
-        linkedUsers: []
-      }
-    });
+    return jsonError(error, "admin.source-mapping.get");
   }
 }
 
 export async function POST(request: Request) {
-  const state = telegramAdminStateSchema.parse(await request.json());
-
   try {
+    const session = getSessionFromRequest(request);
+
+    if (!session) {
+      throw new HttpError(401, "Authentication required.");
+    }
+
+    const state = await parseJsonBody(request, telegramAdminStateSchema);
+    await requireTenantMembership(prisma, state.tenantSlug, session, ["admin"]);
     const saved = await createTelegramAdminService(prisma).saveAdminState(state);
 
     return Response.json({
@@ -51,20 +44,6 @@ export async function POST(request: Request) {
       state: saved
     });
   } catch (error) {
-    if (!runtime.demoMode) {
-      return Response.json(
-        {
-          ok: false,
-          message: error instanceof Error ? error.message : "Failed to save source mappings."
-        },
-        { status: 500 }
-      );
-    }
-
-    return Response.json({
-      ok: true,
-      persistence: "demo-fallback",
-      state
-    });
+    return jsonError(error, "admin.source-mapping.post");
   }
 }

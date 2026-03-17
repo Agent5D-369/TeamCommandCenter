@@ -1,3 +1,4 @@
+import { randomBytes, scryptSync } from "node:crypto";
 import { PrismaClient, type Prisma } from "@prisma/client";
 import { getServerRuntimeConfig } from "@operator-inbox/config";
 import { createDefaultKnowledgeBase, createDefaultTenantPreferences } from "@operator-inbox/shared";
@@ -5,6 +6,13 @@ import { createDefaultKnowledgeBase, createDefaultTenantPreferences } from "@ope
 const prisma = new PrismaClient();
 const runtime = getServerRuntimeConfig();
 const toJson = (value: Prisma.InputJsonValue): Prisma.InputJsonValue => value;
+const demoPassword = "quicklaunch-demo";
+
+function hashSeedPassword(password: string) {
+  const salt = randomBytes(16).toString("hex");
+  const derivedKey = scryptSync(password, salt, 64).toString("hex");
+  return `scrypt$${salt}$${derivedKey}`;
+}
 
 async function resetTenantData(tenantId: string) {
   await prisma.$transaction([
@@ -42,11 +50,13 @@ async function main() {
   const adminUser = await prisma.user.upsert({
     where: { email: "admin@quicklaunch.demo" },
     update: {
-      fullName: "Demo Admin"
+      fullName: "Demo Admin",
+      passwordHash: hashSeedPassword(demoPassword)
     },
     create: {
       email: "admin@quicklaunch.demo",
-      fullName: "Demo Admin"
+      fullName: "Demo Admin",
+      passwordHash: hashSeedPassword(demoPassword)
     }
   });
 

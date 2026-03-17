@@ -2,14 +2,15 @@ import Link from "next/link";
 import { createVaultService, prisma } from "@operator-inbox/db";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { requireAppSession } from "@/lib/auth";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 export default async function PersonalViewPage({ searchParams }: { searchParams: SearchParams }) {
+  const session = await requireAppSession();
   const params = await searchParams;
-  const tenantSlug = typeof params.tenant === "string" ? params.tenant : "quicklaunch-demo";
-  const viewerEmail =
-    typeof params.user === "string" ? params.user : "admin@quicklaunch.demo";
+  const tenantSlug = typeof params.tenant === "string" ? params.tenant : session.tenantSlug;
+  const viewerEmail = session.email;
   const view = await createVaultService(prisma).getPersonalView({ tenantSlug, viewerEmail });
 
   return (

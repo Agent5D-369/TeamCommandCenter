@@ -1,14 +1,32 @@
 import { createTelegramIngestionService, prisma } from "@operator-inbox/db";
-import { telegramFixtureHarnessSchema } from "@operator-inbox/shared";
 import { getServerRuntimeConfig } from "@operator-inbox/config";
+import { telegramFixtureHarnessSchema } from "@operator-inbox/shared";
+import { HttpError, jsonError, parseJsonBody } from "@/lib/http";
+import { logEvent } from "@/lib/logger";
+import { enforceRateLimit, getRequestFingerprint } from "@/lib/rate-limit";
 
 const runtime = getServerRuntimeConfig();
+const intakeSecretHeader = "x-intake-secret";
 
 export async function POST(request: Request) {
-  const payload = telegramFixtureHarnessSchema.parse(await request.json());
-
   try {
+    const rateLimit = enforceRateLimit(getRequestFingerprint(request, "telegram-simulate"), 30, 60_000);
+
+    if (!rateLimit.ok) {
+      throw new HttpError(429, `Rate limit exceeded. Retry in ${rateLimit.retryAfterSeconds}s.`);
+    }
+
+    if (request.headers.get(intakeSecretHeader) !== runtime.intakeSharedSecret) {
+      throw new HttpError(401, "Missing or invalid intake secret.");
+    }
+
+    const payload = await parseJsonBody(request, telegramFixtureHarnessSchema);
     const results = await createTelegramIngestionService(prisma).ingestFixture(payload);
+
+    logEvent("info", "telegram.simulate", "Telegram fixture processed", {
+      eventCount: payload.events.length,
+      resultCount: results.length
+    });
 
     return Response.json({
       ok: true,
@@ -16,26 +34,6 @@ export async function POST(request: Request) {
       results
     });
   } catch (error) {
-    if (!runtime.demoMode) {
-      return Response.json(
-        {
-          ok: false,
-          message: error instanceof Error ? error.message : "Telegram simulation failed."
-        },
-        { status: 500 }
-      );
-    }
-
-    return Response.json({
-      ok: true,
-      persistence: "demo-fallback",
-      results: payload.events.map((event) => ({
-        eventKey: `telegram:${event.sourceMode}:${event.eventId}`,
-        interactionId: null,
-        sourceId: null,
-        queueId: null,
-        duplicate: false
-      }))
-    });
+    return jsonError(error, "telegram.simulate");
   }
 }

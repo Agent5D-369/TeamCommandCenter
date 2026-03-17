@@ -7,13 +7,16 @@ import {
 import { getPublicRuntimeConfig, getServerRuntimeConfig } from "@operator-inbox/config";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { requireAppSession } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
 const publicRuntime = getPublicRuntimeConfig();
 const serverRuntime = getServerRuntimeConfig();
 const demoSnapshot = getDemoDashboardSnapshot(serverRuntime.demoMode);
 
-export default function HomePage() {
+export default async function HomePage() {
+  const session = await requireAppSession();
+
   return (
     <main className="dashboard-shell">
       <section
@@ -149,7 +152,7 @@ export default function HomePage() {
                 <span>Approval Inbox</span>
                 <Link
                   className="font-medium text-emerald-800"
-                  href="/approval-inbox?tenant=quicklaunch-demo&queue=Support"
+                  href={`/approval-inbox?tenant=${session.tenantSlug}&queue=Support`}
                 >
                   /approval-inbox
                 </Link>
@@ -158,44 +161,44 @@ export default function HomePage() {
                 <span>Ops Admin Wizard</span>
                 <Link
                   className="font-medium text-emerald-800"
-                  href="/ops-admin-wizard?tenant=quicklaunch-demo"
+                  href={`/ops-admin-wizard?tenant=${session.tenantSlug}`}
                 >
                   /ops-admin-wizard
                 </Link>
               </div>
               <div className="flex items-center justify-between rounded-xl border border-stone-200/70 bg-white/70 px-3 py-2">
                 <span>Interactions</span>
-                <Link className="font-medium text-emerald-800" href="/interactions?tenant=quicklaunch-demo">
+                <Link className="font-medium text-emerald-800" href={`/interactions?tenant=${session.tenantSlug}`}>
                   /interactions
                 </Link>
               </div>
               <div className="flex items-center justify-between rounded-xl border border-stone-200/70 bg-white/70 px-3 py-2">
                 <span>Tasks</span>
-                <Link className="font-medium text-emerald-800" href="/tasks?tenant=quicklaunch-demo">
+                <Link className="font-medium text-emerald-800" href={`/tasks?tenant=${session.tenantSlug}`}>
                   /tasks
                 </Link>
               </div>
               <div className="flex items-center justify-between rounded-xl border border-stone-200/70 bg-white/70 px-3 py-2">
                 <span>Decisions</span>
-                <Link className="font-medium text-emerald-800" href="/decisions?tenant=quicklaunch-demo">
+                <Link className="font-medium text-emerald-800" href={`/decisions?tenant=${session.tenantSlug}`}>
                   /decisions
                 </Link>
               </div>
               <div className="flex items-center justify-between rounded-xl border border-stone-200/70 bg-white/70 px-3 py-2">
                 <span>Profiles</span>
-                <Link className="font-medium text-emerald-800" href="/profiles?tenant=quicklaunch-demo">
+                <Link className="font-medium text-emerald-800" href={`/profiles?tenant=${session.tenantSlug}`}>
                   /profiles
                 </Link>
               </div>
               <div className="flex items-center justify-between rounded-xl border border-stone-200/70 bg-white/70 px-3 py-2">
                 <span>Search</span>
-                <Link className="font-medium text-emerald-800" href="/search?tenant=quicklaunch-demo&q=Jordan">
+                <Link className="font-medium text-emerald-800" href={`/search?tenant=${session.tenantSlug}&q=Jordan`}>
                   /search
                 </Link>
               </div>
               <div className="flex items-center justify-between rounded-xl border border-stone-200/70 bg-white/70 px-3 py-2">
                 <span>Personal View</span>
-                <Link className="font-medium text-emerald-800" href="/me?tenant=quicklaunch-demo&user=admin@quicklaunch.demo">
+                <Link className="font-medium text-emerald-800" href={`/me?tenant=${session.tenantSlug}`}>
                   /me
                 </Link>
               </div>
@@ -203,7 +206,7 @@ export default function HomePage() {
                 <span>Source Mapping</span>
                 <Link
                   className="font-medium text-emerald-800"
-                  href="/admin/source-mapping?tenant=quicklaunch-demo"
+                  href={`/admin/source-mapping?tenant=${session.tenantSlug}`}
                 >
                   /admin/source-mapping
                 </Link>
@@ -212,7 +215,7 @@ export default function HomePage() {
                 <span>Golden Threads</span>
                 <Link
                   className="font-medium text-emerald-800"
-                  href="/admin/calibration?tenant=quicklaunch-demo"
+                  href={`/admin/calibration?tenant=${session.tenantSlug}`}
                 >
                   /admin/calibration
                 </Link>
@@ -221,7 +224,7 @@ export default function HomePage() {
                 <span>Telemetry</span>
                 <Link
                   className="font-medium text-emerald-800"
-                  href="/admin/telemetry?tenant=quicklaunch-demo"
+                  href={`/admin/telemetry?tenant=${session.tenantSlug}`}
                 >
                   /admin/telemetry
                 </Link>
@@ -230,9 +233,27 @@ export default function HomePage() {
                 <span>Rollout Controls</span>
                 <Link
                   className="font-medium text-emerald-800"
-                  href="/admin/rollout?tenant=quicklaunch-demo"
+                  href={`/admin/rollout?tenant=${session.tenantSlug}`}
                 >
                   /admin/rollout
+                </Link>
+              </div>
+              <div className="flex items-center justify-between rounded-xl border border-stone-200/70 bg-white/70 px-3 py-2">
+                <span>Observability</span>
+                <Link className="font-medium text-emerald-800" href={`/admin/observability?tenant=${session.tenantSlug}`}>
+                  /admin/observability
+                </Link>
+              </div>
+              <div className="flex items-center justify-between rounded-xl border border-stone-200/70 bg-white/70 px-3 py-2">
+                <span>Dead Letter</span>
+                <Link className="font-medium text-emerald-800" href={`/admin/dead-letter?tenant=${session.tenantSlug}`}>
+                  /admin/dead-letter
+                </Link>
+              </div>
+              <div className="flex items-center justify-between rounded-xl border border-stone-200/70 bg-white/70 px-3 py-2">
+                <span>Trash</span>
+                <Link className="font-medium text-emerald-800" href={`/admin/trash?tenant=${session.tenantSlug}`}>
+                  /admin/trash
                 </Link>
               </div>
               <p>Worker health is exposed separately on port {serverRuntime.workerPort}.</p>

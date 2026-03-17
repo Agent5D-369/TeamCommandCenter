@@ -642,6 +642,10 @@ export function ProposalDetailClient({
                 <CardTitle>Copy-only preview</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3 text-sm text-stone-700">
+                <div className="rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                  <strong>No automatic sending in v1.</strong> Draft replies remain copy-only until
+                  a human approves and sends them outside this system.
+                </div>
                 {proposal.draftReply ? (
                   <>
                     <div className="font-medium">{proposal.draftReply.subject ?? "No subject"}</div>

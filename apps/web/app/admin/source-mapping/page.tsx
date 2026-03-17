@@ -1,3 +1,5 @@
+import { prisma } from "@operator-inbox/db";
+import { requireAppSession, requireTenantMembership } from "@/lib/auth";
 import { SourceMappingClient } from "./source-mapping-client";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -7,8 +9,10 @@ export default async function SourceMappingPage({
 }: {
   searchParams: SearchParams;
 }) {
+  const session = await requireAppSession();
   const params = await searchParams;
-  const tenantSlug = typeof params.tenant === "string" ? params.tenant : "quicklaunch-demo";
+  const tenantSlug = typeof params.tenant === "string" ? params.tenant : session.tenantSlug;
+  await requireTenantMembership(prisma, tenantSlug, session, ["admin"]);
 
   return <SourceMappingClient tenantSlug={tenantSlug} />;
 }

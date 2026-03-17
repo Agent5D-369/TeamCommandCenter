@@ -18,6 +18,8 @@ const environmentSchema = z.object({
   OPENAI_API_KEY: z.string().optional(),
   OPENAI_BASE_URL: z.string().default("https://api.openai.com/v1"),
   OPENAI_MODEL: z.string().default("gpt-4.1-mini"),
+  AUTH_SECRET: z.string().default("local-dev-auth-secret"),
+  INTAKE_SHARED_SECRET: z.string().default("local-intake-secret"),
   NEXT_PUBLIC_APP_NAME: z.string().default("QuickLaunch Team Command Center"),
   NEXT_PUBLIC_PHASE_LABEL: z.string().default("Email-First Core"),
   NEXT_PUBLIC_APP_VERSION: z.string().default("0.1.0-dev"),
@@ -51,6 +53,8 @@ export function getServerRuntimeConfig(rawEnvironment: NodeJS.ProcessEnv = proce
     openaiApiKey: environment.OPENAI_API_KEY,
     openaiBaseUrl: environment.OPENAI_BASE_URL,
     openaiModel: environment.OPENAI_MODEL,
+    authSecret: environment.AUTH_SECRET,
+    intakeSharedSecret: environment.INTAKE_SHARED_SECRET,
     seedDemoMode: environment.SEED_DEMO_MODE
   };
 }

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { createVaultService, prisma } from "@operator-inbox/db";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { requireAppSession } from "@/lib/auth";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -10,12 +11,13 @@ function searchValue(value: string | string[] | undefined) {
 }
 
 export default async function TasksPage({ searchParams }: { searchParams: SearchParams }) {
+  const session = await requireAppSession();
   const params = await searchParams;
-  const tenantSlug = searchValue(params.tenant) ?? "quicklaunch-demo";
-  const viewerEmail = searchValue(params.user);
+  const tenantSlug = searchValue(params.tenant) ?? session.tenantSlug;
+  const viewerEmail = session.email;
   const tasks = await createVaultService(prisma).listTasks({
     tenantSlug,
-    ...(viewerEmail ? { viewerEmail } : {}),
+    viewerEmail,
     ...(searchValue(params.queue) ? { queue: searchValue(params.queue) } : {}),
     ...(searchValue(params.owner) ? { ownerEmail: searchValue(params.owner) } : {}),
     ...(searchValue(params.due)
@@ -42,7 +44,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Search
           <div className="flex flex-wrap gap-3 text-sm text-emerald-800">
             <Link href={`/tasks?tenant=${tenantSlug}`}>All</Link>
             <Link href={`/tasks?tenant=${tenantSlug}&queue=Support`}>Support</Link>
-            <Link href={`/tasks?tenant=${tenantSlug}&owner=admin@quicklaunch.demo`}>My tasks</Link>
+            <Link href={`/tasks?tenant=${tenantSlug}&owner=${encodeURIComponent(session.email)}`}>My tasks</Link>
             <Link href={`/tasks?tenant=${tenantSlug}&due=overdue`}>Overdue</Link>
           </div>
         </div>

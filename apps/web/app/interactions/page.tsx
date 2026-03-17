@@ -5,6 +5,7 @@ import vaultInboxThreadingFixture from "../../../../fixtures/email/vault-inbox-t
 import { buildVaultInboxNormalizedEmail } from "@operator-inbox/shared";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { requireAppSession } from "@/lib/auth";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -24,17 +25,18 @@ export default async function InteractionsPage({
 }: {
   searchParams: SearchParams;
 }) {
+  const session = await requireAppSession();
   const params = await searchParams;
-  const tenantSlug = typeof params.tenant === "string" ? params.tenant : "quicklaunch-demo";
-  const viewerEmail = typeof params.user === "string" ? params.user : undefined;
+  const tenantSlug = typeof params.tenant === "string" ? params.tenant : session.tenantSlug;
+  const viewerEmail = session.email;
   const runtime = getServerRuntimeConfig();
   const service = createVaultService(prisma);
 
   try {
-    const interactions = await service.listInteractions({
-      tenantSlug,
-      ...(viewerEmail ? { viewerEmail } : {})
-    });
+      const interactions = await service.listInteractions({
+        tenantSlug,
+        viewerEmail
+      });
 
     return (
       <main className="dashboard-shell">

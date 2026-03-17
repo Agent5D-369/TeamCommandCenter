@@ -6,6 +6,7 @@ import vaultInboxThreadingFixture from "../../../../../fixtures/email/vault-inbo
 import { buildVaultInboxNormalizedEmail } from "@operator-inbox/shared";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { requireAppSession } from "@/lib/auth";
 
 type Params = Promise<{ interactionId: string }>;
 
@@ -21,6 +22,7 @@ function formatDate(value: Date | string | null | undefined) {
 }
 
 export default async function InteractionDetailPage({ params }: { params: Params }) {
+  await requireAppSession();
   const { interactionId } = await params;
   const runtime = getServerRuntimeConfig();
   const service = createEmailIngestionService(prisma);

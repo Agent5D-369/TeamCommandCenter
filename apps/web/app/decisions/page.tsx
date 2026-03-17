@@ -2,6 +2,7 @@ import Link from "next/link";
 import { createVaultService, prisma } from "@operator-inbox/db";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { requireAppSession } from "@/lib/auth";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -10,11 +11,12 @@ function value(input: string | string[] | undefined) {
 }
 
 export default async function DecisionsPage({ searchParams }: { searchParams: SearchParams }) {
+  const session = await requireAppSession();
   const params = await searchParams;
-  const tenantSlug = value(params.tenant) ?? "quicklaunch-demo";
+  const tenantSlug = value(params.tenant) ?? session.tenantSlug;
   const decisions = await createVaultService(prisma).listDecisions({
     tenantSlug,
-    ...(value(params.user) ? { viewerEmail: value(params.user) } : {}),
+    viewerEmail: session.email,
     ...(value(params.queue) ? { queue: value(params.queue) } : {})
   });
 

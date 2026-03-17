@@ -18,6 +18,7 @@ export * from "./services/governed-change-pipeline";
 export * from "./services/approval-inbox/approval-inbox-service";
 export * from "./services/admin-preferences-service";
 export * from "./services/calibration-harness-service";
+export * from "./services/observability-service";
 export * from "./services/mail-intake/email-ingestion-service";
 export * from "./services/mail-intake/gmail-readonly-provider";
 export * from "./services/mail-intake/mail-provider";

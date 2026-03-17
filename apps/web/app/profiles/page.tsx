@@ -2,17 +2,19 @@ import Link from "next/link";
 import { createVaultService, prisma } from "@operator-inbox/db";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { requireAppSession } from "@/lib/auth";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 export default async function ProfilesPage({ searchParams }: { searchParams: SearchParams }) {
+  const session = await requireAppSession();
   const params = await searchParams;
-  const tenantSlug = typeof params.tenant === "string" ? params.tenant : "quicklaunch-demo";
-  const viewerEmail = typeof params.user === "string" ? params.user : undefined;
+  const tenantSlug = typeof params.tenant === "string" ? params.tenant : session.tenantSlug;
+  const viewerEmail = session.email;
   const q = typeof params.q === "string" ? params.q : undefined;
   const profiles = await createVaultService(prisma).listProfiles({
     tenantSlug,
-    ...(viewerEmail ? { viewerEmail } : {}),
+    viewerEmail,
     ...(q ? { q } : {})
   });
 
@@ -30,7 +32,7 @@ export default async function ProfilesPage({ searchParams }: { searchParams: Sea
 
         <div className="grid gap-4">
           {profiles.map((profile) => (
-            <Link key={profile.id} href={`/profiles/${profile.id}?tenant=${tenantSlug}${viewerEmail ? `&user=${encodeURIComponent(viewerEmail)}` : ""}`}>
+            <Link key={profile.id} href={`/profiles/${profile.id}?tenant=${tenantSlug}`}>
               <Card className="transition hover:border-emerald-700">
                 <CardHeader>
                   <div className="flex flex-wrap items-start justify-between gap-3">
