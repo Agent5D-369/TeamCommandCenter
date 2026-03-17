@@ -19,6 +19,7 @@ import { createDraftReplyRepository } from "../../repositories/draft-reply-repos
 import { createInteractionRepository } from "../../repositories/interaction-repository";
 import { createProcessingRunRepository } from "../../repositories/processing-run-repository";
 import { createProposalRepository } from "../../repositories/proposal-repository";
+import { createRolloutControlsService } from "../rollout-controls-service";
 import type { ProviderGateway } from "./provider-gateway";
 import { createDefaultProposalProviderGateway } from "./provider-factory";
 
@@ -30,6 +31,11 @@ type GeneratedProposalResult = {
   proposal: Proposal;
   providerOutput: ProposalProviderOutput;
 };
+
+function estimateUsageTokens(input: ProposalProviderInput, output?: ProposalProviderOutput) {
+  const serialized = `${JSON.stringify(input)}${output ? JSON.stringify(output) : ""}`;
+  return Math.max(1, Math.ceil(serialized.length / 4));
+}
 
 async function buildProviderInput(
   prisma: PrismaClient,
@@ -223,6 +229,7 @@ export function createProposalEngineService(
   const processingRunRepository = createProcessingRunRepository(prisma);
   const draftReplyRepository = createDraftReplyRepository(prisma);
   const interactionRepository = createInteractionRepository(prisma);
+  const rolloutControls = createRolloutControlsService(prisma);
 
   return {
     async queueProposalGeneration(interactionId: string) {
@@ -247,6 +254,7 @@ export function createProposalEngineService(
 
     async generateForInteraction(interactionId: string, runId?: string): Promise<GeneratedProposalResult> {
       const input = await buildProviderInput(prisma, interactionId);
+      let providerUsageRecorded = false;
       const run =
         runId
           ? await processingRunRepository.markRunStarted(runId)
@@ -264,6 +272,18 @@ export function createProposalEngineService(
 
       try {
         const providerOutput = await callProviderWithRetry(provider, input);
+        await rolloutControls.recordUsage(input.tenantId, [
+          {
+            metricKey: "model_requests",
+            amount: 1
+          },
+          {
+            metricKey: "model_tokens",
+            amount: estimateUsageTokens(input, providerOutput),
+            unit: "tokens"
+          }
+        ]);
+        providerUsageRecorded = true;
         const proposal = await proposalRepository.createProposalPatchSet(
           mapOutputToRepositoryInput(input.tenantId, interactionId, run.id, provider, providerOutput)
         );
@@ -305,6 +325,17 @@ export function createProposalEngineService(
           }
         });
 
+        await rolloutControls.recordUsage(input.tenantId, [
+          {
+            metricKey: "proposals_generated",
+            amount: 1
+          },
+          {
+            metricKey: "proposal_items_generated",
+            amount: providerOutput.proposalPatchSet.length
+          }
+        ]);
+
         await processingRunRepository.markRunFinished(
           run.id,
           "succeeded",
@@ -323,6 +354,19 @@ export function createProposalEngineService(
           providerOutput
         };
       } catch (error) {
+        if (!providerUsageRecorded) {
+          await rolloutControls.recordUsage(input.tenantId, [
+            {
+              metricKey: "model_requests",
+              amount: 1
+            },
+            {
+              metricKey: "model_tokens",
+              amount: estimateUsageTokens(input),
+              unit: "tokens"
+            }
+          ]);
+        }
         await processingRunRepository.markRunFinished(
           run.id,
           "failed",

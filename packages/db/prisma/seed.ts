@@ -129,7 +129,7 @@ async function main() {
         type: "boolean",
         enabled: true,
         description: "Enable batch actions in Approval Inbox.",
-        releaseChannel: "alpha",
+        releaseChannel: "stable",
         configJson: {}
       },
       {
@@ -1244,6 +1244,26 @@ async function main() {
     }
   });
 
+  await prisma.systemSetting.create({
+    data: {
+      tenantId: tenant.id,
+      scope: "tenant",
+      key: "release_metadata",
+      description: "Seeded rollout metadata for internal operator review.",
+      valueJson: toJson({
+        appVersion: "0.1.0-dev",
+        releaseChannel: "alpha",
+        rolloutNotes:
+          "Demo tenant is on the alpha channel. Approval Inbox batching is considered stable.",
+        migrationNotes: [
+          "Tenant config changes should be promoted through candidate versions.",
+          "Gmail read-only remains disabled until credentials are explicitly configured."
+        ],
+        updatedAt: new Date().toISOString()
+      })
+    }
+  });
+
   await prisma.usageMeter.createMany({
     data: [
       {
@@ -1256,10 +1276,66 @@ async function main() {
       },
       {
         tenantId: tenant.id,
+        metricKey: "interactions_processed",
+        periodStart: new Date("2026-03-01T00:00:00.000Z"),
+        periodEnd: new Date("2026-03-31T23:59:59.999Z"),
+        counter: 8n,
+        unit: "count"
+      },
+      {
+        tenantId: tenant.id,
         metricKey: "proposals_generated",
         periodStart: new Date("2026-03-01T00:00:00.000Z"),
         periodEnd: new Date("2026-03-31T23:59:59.999Z"),
-        counter: 3n,
+        counter: 7n,
+        unit: "count"
+      },
+      {
+        tenantId: tenant.id,
+        metricKey: "artifacts_stored",
+        periodStart: new Date("2026-03-01T00:00:00.000Z"),
+        periodEnd: new Date("2026-03-31T23:59:59.999Z"),
+        counter: 9n,
+        unit: "count"
+      },
+      {
+        tenantId: tenant.id,
+        metricKey: "emails_ingested",
+        periodStart: new Date("2026-03-01T00:00:00.000Z"),
+        periodEnd: new Date("2026-03-31T23:59:59.999Z"),
+        counter: 6n,
+        unit: "count"
+      },
+      {
+        tenantId: tenant.id,
+        metricKey: "telegram_messages_processed",
+        periodStart: new Date("2026-03-01T00:00:00.000Z"),
+        periodEnd: new Date("2026-03-31T23:59:59.999Z"),
+        counter: 2n,
+        unit: "count"
+      },
+      {
+        tenantId: tenant.id,
+        metricKey: "model_requests",
+        periodStart: new Date("2026-03-01T00:00:00.000Z"),
+        periodEnd: new Date("2026-03-31T23:59:59.999Z"),
+        counter: 7n,
+        unit: "count"
+      },
+      {
+        tenantId: tenant.id,
+        metricKey: "model_tokens",
+        periodStart: new Date("2026-03-01T00:00:00.000Z"),
+        periodEnd: new Date("2026-03-31T23:59:59.999Z"),
+        counter: 18420n,
+        unit: "tokens"
+      },
+      {
+        tenantId: tenant.id,
+        metricKey: "approvals_completed",
+        periodStart: new Date("2026-03-01T00:00:00.000Z"),
+        periodEnd: new Date("2026-03-31T23:59:59.999Z"),
+        counter: 1n,
         unit: "count"
       }
     ]

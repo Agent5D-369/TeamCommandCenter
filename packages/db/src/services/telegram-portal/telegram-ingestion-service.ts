@@ -22,6 +22,7 @@ import { createProfileRepository } from "../../repositories/profile-repository";
 import { createSourceRepository } from "../../repositories/source-repository";
 import { createSystemSettingRepository } from "../../repositories/system-setting-repository";
 import { mapArtifact, mapInteraction } from "../../mappers";
+import { createRolloutControlsService } from "../rollout-controls-service";
 import { createTelegramChannelAdapter } from "./telegram-channel-adapter";
 
 const linkedUsersSettingKey = "telegram_linked_users";
@@ -138,6 +139,7 @@ export function createTelegramIngestionService(prisma: PrismaClient) {
   const interactionRepository = createInteractionRepository(prisma);
   const profileRepository = createProfileRepository(prisma);
   const adapter = createTelegramChannelAdapter();
+  const rolloutControls = createRolloutControlsService(prisma);
 
   async function ingestOne(input: NormalizedTelegramInput): Promise<TelegramIngestionResult> {
     const tenant = await prisma.tenant.findUnique({
@@ -268,6 +270,13 @@ export function createTelegramIngestionService(prisma: PrismaClient) {
         responseStyle: botResponse?.style ?? "silent_skip"
       });
 
+      await rolloutControls.recordUsage(tenant.id, [
+        {
+          metricKey: "telegram_messages_processed",
+          amount: 1
+        }
+      ]);
+
       return {
         eventKey: inboundEventKey,
         interactionId: null,
@@ -362,6 +371,25 @@ export function createTelegramIngestionService(prisma: PrismaClient) {
       undefined,
       interaction.id
     );
+
+    await rolloutControls.recordUsage(tenant.id, [
+      {
+        metricKey: "interactions_ingested",
+        amount: 1
+      },
+      {
+        metricKey: "interactions_processed",
+        amount: 1
+      },
+      {
+        metricKey: "telegram_messages_processed",
+        amount: 1
+      },
+      {
+        metricKey: "artifacts_stored",
+        amount: artifacts.length
+      }
+    ]);
 
     return {
       eventKey: inboundEventKey,

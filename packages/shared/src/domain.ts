@@ -127,10 +127,13 @@ export const processingRunStatusSchema = z.enum([
 ]);
 export const usageMetricKeySchema = z.enum([
   "interactions_ingested",
+  "interactions_processed",
   "proposals_generated",
   "proposal_items_generated",
   "approvals_completed",
   "artifacts_stored",
+  "emails_ingested",
+  "telegram_messages_processed",
   "model_tokens",
   "model_requests"
 ]);

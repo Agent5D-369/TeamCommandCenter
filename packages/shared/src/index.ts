@@ -6,6 +6,7 @@ export * from "./mail-intake";
 export * from "./onboarding";
 export * from "./proposal-engine";
 export * from "./proposal-telemetry";
+export * from "./rollout-controls";
 export * from "./telegram-portal";
 export * from "./tenant-preferences";
 export * from "./vault-views";

@@ -11,6 +11,7 @@ import {
 import { mapDraftReply } from "../../mappers";
 import { createApprovalInboxRepository } from "../../repositories/approval-inbox-repository";
 import { createEventLogRepository } from "../../repositories/event-log-repository";
+import { createRolloutControlsService } from "../rollout-controls-service";
 
 const LOW_RISK_THRESHOLD = 0.35;
 const PATCH_META_KEYS = new Set([
@@ -229,6 +230,7 @@ function buildEditOverlay(action: ApprovalAction) {
 export function createApprovalInboxService(prisma: PrismaClient) {
   const repository = createApprovalInboxRepository(prisma);
   const eventLogRepository = createEventLogRepository(prisma);
+  const rolloutControls = createRolloutControlsService(prisma);
 
   async function saveItemEdit(
     proposalId: string,
@@ -682,6 +684,15 @@ export function createApprovalInboxService(prisma: PrismaClient) {
           action.decisionSummary ?? refreshedProposal.decisionSummary
         );
         await repository.updateInteractionStatus(proposal.interactionId, nextProposalState === "approved" ? "approved" : nextProposalState === "rejected" ? "rejected" : nextProposalState === "needs_clarification" ? "needs_clarification" : "proposed");
+
+        if (nextProposalState === "approved") {
+          await rolloutControls.recordUsage(proposal.tenantId, [
+            {
+              metricKey: "approvals_completed",
+              amount: 1
+            }
+          ]);
+        }
 
         await eventLogRepository.append({
           tenantId: proposal.tenantId,

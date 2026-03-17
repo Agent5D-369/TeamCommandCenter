@@ -19,6 +19,7 @@ import { createProfileRepository } from "../../repositories/profile-repository";
 import { mapArtifact, mapInteraction } from "../../mappers";
 import { createGmailReadonlyMailProvider } from "./gmail-readonly-provider";
 import type { MailProvider } from "./mail-provider";
+import { createRolloutControlsService } from "../rollout-controls-service";
 import { createVaultInboxMailProvider } from "./vault-inbox-provider";
 
 export type IngestedEmailResult = {
@@ -167,6 +168,7 @@ async function ingestNormalizedEmail(
   const interactionRepository = createInteractionRepository(prisma);
   const processingRunRepository = createProcessingRunRepository(prisma);
   const profileRepository = createProfileRepository(prisma);
+  const rolloutControls = createRolloutControlsService(prisma);
 
   const resolvedMailbox = await mailboxRepository.findByTenantAndAddress(
     tenant.id,
@@ -316,6 +318,25 @@ async function ingestNormalizedEmail(
     undefined,
     interaction.id
   );
+
+  await rolloutControls.recordUsage(tenant.id, [
+    {
+      metricKey: "interactions_ingested",
+      amount: 1
+    },
+    {
+      metricKey: "interactions_processed",
+      amount: 1
+    },
+    {
+      metricKey: "emails_ingested",
+      amount: 1
+    },
+    {
+      metricKey: "artifacts_stored",
+      amount: artifacts.length
+    }
+  ]);
 
   return {
     eventKey: inboundEventKey,
