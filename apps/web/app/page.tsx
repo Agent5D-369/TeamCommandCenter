@@ -208,6 +208,24 @@ export default function HomePage() {
                   /admin/source-mapping
                 </Link>
               </div>
+              <div className="flex items-center justify-between rounded-xl border border-stone-200/70 bg-white/70 px-3 py-2">
+                <span>Golden Threads</span>
+                <Link
+                  className="font-medium text-emerald-800"
+                  href="/admin/calibration?tenant=quicklaunch-demo"
+                >
+                  /admin/calibration
+                </Link>
+              </div>
+              <div className="flex items-center justify-between rounded-xl border border-stone-200/70 bg-white/70 px-3 py-2">
+                <span>Telemetry</span>
+                <Link
+                  className="font-medium text-emerald-800"
+                  href="/admin/telemetry?tenant=quicklaunch-demo"
+                >
+                  /admin/telemetry
+                </Link>
+              </div>
               <p>Worker health is exposed separately on port {serverRuntime.workerPort}.</p>
             </CardContent>
           </Card>

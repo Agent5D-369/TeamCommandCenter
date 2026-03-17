@@ -1,0 +1,238 @@
+{
+  "fixtureSet": "telegram-core",
+  "title": "Telegram Golden Threads",
+  "cases": [
+    {
+      "caseId": "telegram-ops-dm",
+      "fixtureSet": "telegram-core",
+      "channel": "telegram",
+      "title": "Ops DM capture",
+      "description": "Linked user sends an Ops DM asking for a follow-up next week.",
+      "threadLabel": "telegram-dm-001",
+      "providerInput": {
+        "interaction": {
+          "id": "golden-telegram-interaction-1",
+          "tenantId": "tenant-demo",
+          "sourceId": "source-telegram-dm",
+          "mailboxId": null,
+          "queueId": "queue-ops",
+          "projectId": "project-ops",
+          "profileId": "profile-operator",
+          "inboundEventKey": "golden:telegram:1",
+          "idempotencyKey": "golden:telegram:1",
+          "direction": "inbound",
+          "status": "captured",
+          "externalThreadId": "telegram-dm-001",
+          "externalMessageId": "message-11",
+          "sourceThreadKey": "telegram-dm-001",
+          "subject": "Ops DM request",
+          "normalizedText": "Please create a follow-up for next week and make sure Ops owns it.",
+          "summary": "Direct-message Ops follow-up request.",
+          "sourceReceivedAt": "2026-03-16T18:00:00.000Z",
+          "occurredAt": "2026-03-16T18:00:00.000Z",
+          "sourceIdentifiersJson": {
+            "chatId": "telegram-dm-001",
+            "messageId": "message-11"
+          },
+          "metadataJson": {
+            "routeQueueKey": "Ops"
+          },
+          "createdAt": "2026-03-16T18:00:00.000Z",
+          "updatedAt": "2026-03-16T18:00:00.000Z",
+          "deletedAt": null
+        },
+        "artifacts": [
+          {
+            "id": "golden-telegram-artifact-1",
+            "tenantId": "tenant-demo",
+            "interactionId": "golden-telegram-interaction-1",
+            "sourceId": "source-telegram-dm",
+            "mailboxId": null,
+            "kind": "telegram_message",
+            "status": "available",
+            "storageKey": "golden/telegram/dm-001.json",
+            "publicUrl": null,
+            "contentType": "application/json",
+            "fileName": null,
+            "sizeBytes": 512,
+            "sha256": null,
+            "sourceExcerpt": "Please create a follow-up for next week.",
+            "transcriptText": null,
+            "metadataJson": {},
+            "createdAt": "2026-03-16T18:00:00.000Z",
+            "updatedAt": "2026-03-16T18:00:00.000Z",
+            "deletedAt": null
+          }
+        ],
+        "tenantPrefs": {
+          "defaultTimezone": "America/Guatemala",
+          "releaseChannel": "alpha"
+        },
+        "operatorPreferences": {
+          "teamName": "QuickLaunch Demo Tenant",
+          "defaultQueueMappings": {
+            "telegram_dm": "Ops"
+          },
+          "urgencyRules": [],
+          "followUpDefaults": [],
+          "draftTonePreferences": ["concise"],
+          "draftVsFlagOnlyRules": [],
+          "approvalStrictness": "human_required_with_batching",
+          "timezone": "America/Guatemala",
+          "businessHours": {
+            "weekdays": ["Mon", "Tue", "Wed", "Thu", "Fri"],
+            "startHour": 8,
+            "endHour": 18
+          },
+          "teamOperatingCharter": null
+        },
+        "vaultContext": {
+          "tenantConfigVersion": null,
+          "relevantProfiles": [],
+          "systemSettings": []
+        },
+        "knowledgeContext": {
+          "memoryCards": [],
+          "relatedInteractions": [],
+          "knowledgeBaseEntries": [],
+          "routingHints": [
+            {
+              "channel": "telegram_dm",
+              "defaultQueue": "Ops"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "queueRouting": "Ops",
+        "taskGeneration": true,
+        "decisionGeneration": false,
+        "ownerInference": "ops_steward",
+        "dueDateInference": "2026-03-23T18:00:00.000Z",
+        "minimumReceiptQuality": 0.7,
+        "minimumReceiptCount": 1,
+        "riskScoreRange": {
+          "min": 0.2,
+          "max": 0.4
+        },
+        "expectedCategories": ["task_suggestion"]
+      }
+    },
+    {
+      "caseId": "telegram-leadership-mention",
+      "fixtureSet": "telegram-core",
+      "channel": "telegram",
+      "title": "Leadership mention decision",
+      "description": "Mention-only group message asking for a decision on an exception.",
+      "threadLabel": "telegram-mention-004",
+      "providerInput": {
+        "interaction": {
+          "id": "golden-telegram-interaction-2",
+          "tenantId": "tenant-demo",
+          "sourceId": "source-telegram-mention",
+          "mailboxId": null,
+          "queueId": "queue-leadership",
+          "projectId": "project-ops",
+          "profileId": "profile-vendor",
+          "inboundEventKey": "golden:telegram:2",
+          "idempotencyKey": "golden:telegram:2",
+          "direction": "inbound",
+          "status": "captured",
+          "externalThreadId": "telegram-mention-004",
+          "externalMessageId": "message-52",
+          "sourceThreadKey": "telegram-mention-004",
+          "subject": "Telegram exception review",
+          "normalizedText": "@bot we need a decision on the exception before tomorrow.",
+          "summary": "Mention-only decision request in leadership channel.",
+          "sourceReceivedAt": "2026-03-16T19:15:00.000Z",
+          "occurredAt": "2026-03-16T19:15:00.000Z",
+          "sourceIdentifiersJson": {
+            "chatId": "-100300",
+            "messageId": "message-52"
+          },
+          "metadataJson": {
+            "routeQueueKey": "Leadership"
+          },
+          "createdAt": "2026-03-16T19:15:00.000Z",
+          "updatedAt": "2026-03-16T19:15:00.000Z",
+          "deletedAt": null
+        },
+        "artifacts": [
+          {
+            "id": "golden-telegram-artifact-2",
+            "tenantId": "tenant-demo",
+            "interactionId": "golden-telegram-interaction-2",
+            "sourceId": "source-telegram-mention",
+            "mailboxId": null,
+            "kind": "telegram_message",
+            "status": "available",
+            "storageKey": "golden/telegram/mention-004.json",
+            "publicUrl": null,
+            "contentType": "application/json",
+            "fileName": null,
+            "sizeBytes": 544,
+            "sha256": null,
+            "sourceExcerpt": "@bot we need a decision on the exception before tomorrow.",
+            "transcriptText": null,
+            "metadataJson": {},
+            "createdAt": "2026-03-16T19:15:00.000Z",
+            "updatedAt": "2026-03-16T19:15:00.000Z",
+            "deletedAt": null
+          }
+        ],
+        "tenantPrefs": {
+          "defaultTimezone": "America/Guatemala",
+          "releaseChannel": "alpha"
+        },
+        "operatorPreferences": {
+          "teamName": "QuickLaunch Demo Tenant",
+          "defaultQueueMappings": {
+            "telegram_mention_only": "Leadership"
+          },
+          "urgencyRules": [],
+          "followUpDefaults": [],
+          "draftTonePreferences": ["calm"],
+          "draftVsFlagOnlyRules": [],
+          "approvalStrictness": "human_required_with_batching",
+          "timezone": "America/Guatemala",
+          "businessHours": {
+            "weekdays": ["Mon", "Tue", "Wed", "Thu", "Fri"],
+            "startHour": 8,
+            "endHour": 18
+          },
+          "teamOperatingCharter": null
+        },
+        "vaultContext": {
+          "tenantConfigVersion": null,
+          "relevantProfiles": [],
+          "systemSettings": []
+        },
+        "knowledgeContext": {
+          "memoryCards": [],
+          "relatedInteractions": [],
+          "knowledgeBaseEntries": [],
+          "routingHints": [
+            {
+              "channel": "telegram_mention_only",
+              "defaultQueue": "Leadership"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "queueRouting": "Leadership",
+        "taskGeneration": false,
+        "decisionGeneration": true,
+        "ownerInference": "leadership_steward",
+        "dueDateInference": "2026-03-17T19:15:00.000Z",
+        "minimumReceiptQuality": 0.7,
+        "minimumReceiptCount": 1,
+        "riskScoreRange": {
+          "min": 0.55,
+          "max": 0.75
+        },
+        "expectedCategories": ["decision_suggestion"]
+      }
+    }
+  ]
+}

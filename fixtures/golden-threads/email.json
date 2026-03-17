@@ -1,0 +1,238 @@
+{
+  "fixtureSet": "email-core",
+  "title": "Email Golden Threads",
+  "cases": [
+    {
+      "caseId": "email-support-task",
+      "fixtureSet": "email-core",
+      "channel": "email",
+      "title": "Support export follow-up",
+      "description": "Forwarded support email requesting export steps and a quick turnaround.",
+      "threadLabel": "support-thread-001",
+      "providerInput": {
+        "interaction": {
+          "id": "golden-email-interaction-1",
+          "tenantId": "tenant-demo",
+          "sourceId": "source-email",
+          "mailboxId": "mailbox-vault",
+          "queueId": "queue-support",
+          "projectId": "project-ops",
+          "profileId": "profile-avery",
+          "inboundEventKey": "golden:email:1",
+          "idempotencyKey": "golden:email:1",
+          "direction": "inbound",
+          "status": "captured",
+          "externalThreadId": "support-thread-001",
+          "externalMessageId": "message-001",
+          "sourceThreadKey": "support-thread-001",
+          "subject": "Need support with onboarding exports",
+          "normalizedText": "Please send the onboarding export steps tomorrow and route this to the support queue.",
+          "summary": "Customer requested export guidance and a fast follow-up.",
+          "sourceReceivedAt": "2026-03-16T12:00:00.000Z",
+          "occurredAt": "2026-03-16T12:00:00.000Z",
+          "sourceIdentifiersJson": {
+            "messageId": "<message-001@example.test>",
+            "threadId": "support-thread-001"
+          },
+          "metadataJson": {
+            "routeQueueKey": "Support"
+          },
+          "createdAt": "2026-03-16T12:00:00.000Z",
+          "updatedAt": "2026-03-16T12:00:00.000Z",
+          "deletedAt": null
+        },
+        "artifacts": [
+          {
+            "id": "golden-email-artifact-1",
+            "tenantId": "tenant-demo",
+            "interactionId": "golden-email-interaction-1",
+            "sourceId": "source-email",
+            "mailboxId": "mailbox-vault",
+            "kind": "raw_email",
+            "status": "available",
+            "storageKey": "golden/email/support-thread-001.eml",
+            "publicUrl": null,
+            "contentType": "message/rfc822",
+            "fileName": "support-thread-001.eml",
+            "sizeBytes": 2048,
+            "sha256": null,
+            "sourceExcerpt": "Please send the onboarding export steps tomorrow.",
+            "transcriptText": null,
+            "metadataJson": {},
+            "createdAt": "2026-03-16T12:00:00.000Z",
+            "updatedAt": "2026-03-16T12:00:00.000Z",
+            "deletedAt": null
+          }
+        ],
+        "tenantPrefs": {
+          "defaultTimezone": "America/Guatemala",
+          "releaseChannel": "alpha"
+        },
+        "operatorPreferences": {
+          "teamName": "QuickLaunch Demo Tenant",
+          "defaultQueueMappings": {
+            "email_vault_inbox": "Support"
+          },
+          "urgencyRules": [],
+          "followUpDefaults": [],
+          "draftTonePreferences": ["concise", "source-backed"],
+          "draftVsFlagOnlyRules": [],
+          "approvalStrictness": "human_required_with_batching",
+          "timezone": "America/Guatemala",
+          "businessHours": {
+            "weekdays": ["Mon", "Tue", "Wed", "Thu", "Fri"],
+            "startHour": 8,
+            "endHour": 18
+          },
+          "teamOperatingCharter": null
+        },
+        "vaultContext": {
+          "tenantConfigVersion": null,
+          "relevantProfiles": [],
+          "systemSettings": []
+        },
+        "knowledgeContext": {
+          "memoryCards": [],
+          "relatedInteractions": [],
+          "knowledgeBaseEntries": [],
+          "routingHints": [
+            {
+              "channel": "email_vault_inbox",
+              "defaultQueue": "Support"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "queueRouting": "Support",
+        "taskGeneration": true,
+        "decisionGeneration": false,
+        "ownerInference": "support_steward",
+        "dueDateInference": "2026-03-17T12:00:00.000Z",
+        "minimumReceiptQuality": 0.75,
+        "minimumReceiptCount": 1,
+        "riskScoreRange": {
+          "min": 0.2,
+          "max": 0.4
+        },
+        "expectedCategories": ["task_suggestion"]
+      }
+    },
+    {
+      "caseId": "email-leadership-decision",
+      "fixtureSet": "email-core",
+      "channel": "email",
+      "title": "Leadership exception decision",
+      "description": "Escalated forwarded email that should produce a governed decision suggestion.",
+      "threadLabel": "leadership-thread-004",
+      "providerInput": {
+        "interaction": {
+          "id": "golden-email-interaction-2",
+          "tenantId": "tenant-demo",
+          "sourceId": "source-email",
+          "mailboxId": "mailbox-vault",
+          "queueId": "queue-leadership",
+          "projectId": "project-ops",
+          "profileId": "profile-vendor",
+          "inboundEventKey": "golden:email:2",
+          "idempotencyKey": "golden:email:2",
+          "direction": "inbound",
+          "status": "captured",
+          "externalThreadId": "leadership-thread-004",
+          "externalMessageId": "message-004",
+          "sourceThreadKey": "leadership-thread-004",
+          "subject": "Decision needed on delivery exception",
+          "normalizedText": "Please approve or reject the exception by 2026-03-19. Leadership decision is required.",
+          "summary": "Escalated decision request from a delivery thread.",
+          "sourceReceivedAt": "2026-03-16T15:30:00.000Z",
+          "occurredAt": "2026-03-16T15:30:00.000Z",
+          "sourceIdentifiersJson": {
+            "messageId": "<message-004@example.test>",
+            "threadId": "leadership-thread-004"
+          },
+          "metadataJson": {
+            "routeQueueKey": "Leadership"
+          },
+          "createdAt": "2026-03-16T15:30:00.000Z",
+          "updatedAt": "2026-03-16T15:30:00.000Z",
+          "deletedAt": null
+        },
+        "artifacts": [
+          {
+            "id": "golden-email-artifact-2",
+            "tenantId": "tenant-demo",
+            "interactionId": "golden-email-interaction-2",
+            "sourceId": "source-email",
+            "mailboxId": "mailbox-vault",
+            "kind": "raw_email",
+            "status": "available",
+            "storageKey": "golden/email/leadership-thread-004.eml",
+            "publicUrl": null,
+            "contentType": "message/rfc822",
+            "fileName": "leadership-thread-004.eml",
+            "sizeBytes": 2180,
+            "sha256": null,
+            "sourceExcerpt": "Leadership decision is required.",
+            "transcriptText": null,
+            "metadataJson": {},
+            "createdAt": "2026-03-16T15:30:00.000Z",
+            "updatedAt": "2026-03-16T15:30:00.000Z",
+            "deletedAt": null
+          }
+        ],
+        "tenantPrefs": {
+          "defaultTimezone": "America/Guatemala",
+          "releaseChannel": "alpha"
+        },
+        "operatorPreferences": {
+          "teamName": "QuickLaunch Demo Tenant",
+          "defaultQueueMappings": {
+            "email_vault_inbox": "Leadership"
+          },
+          "urgencyRules": [],
+          "followUpDefaults": [],
+          "draftTonePreferences": ["calm", "source-backed"],
+          "draftVsFlagOnlyRules": [],
+          "approvalStrictness": "human_required_with_batching",
+          "timezone": "America/Guatemala",
+          "businessHours": {
+            "weekdays": ["Mon", "Tue", "Wed", "Thu", "Fri"],
+            "startHour": 8,
+            "endHour": 18
+          },
+          "teamOperatingCharter": null
+        },
+        "vaultContext": {
+          "tenantConfigVersion": null,
+          "relevantProfiles": [],
+          "systemSettings": []
+        },
+        "knowledgeContext": {
+          "memoryCards": [],
+          "relatedInteractions": [],
+          "knowledgeBaseEntries": [],
+          "routingHints": [
+            {
+              "channel": "email_vault_inbox",
+              "defaultQueue": "Leadership"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "queueRouting": "Leadership",
+        "taskGeneration": false,
+        "decisionGeneration": true,
+        "ownerInference": "leadership_steward",
+        "dueDateInference": "2026-03-19T00:00:00.000Z",
+        "minimumReceiptQuality": 0.75,
+        "minimumReceiptCount": 1,
+        "riskScoreRange": {
+          "min": 0.55,
+          "max": 0.75
+        },
+        "expectedCategories": ["decision_suggestion"]
+      }
+    }
+  ]
+}

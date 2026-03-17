@@ -1,6 +1,7 @@
 import type { ProviderGateway } from "./provider-gateway";
 import {
   providerOutputSchema,
+  type QueueName,
   type ProposalProviderInput,
   type ProposalProviderOutput
 } from "@operator-inbox/shared";
@@ -27,12 +28,74 @@ function inferCategoryFromInteraction(input: ProposalProviderInput) {
   return "task_suggestion" as const;
 }
 
+function inferQueueKey(input: ProposalProviderInput): QueueName | null {
+  const explicitQueue = input.interaction.metadataJson.routeQueueKey;
+
+  if (
+    explicitQueue === "Support" ||
+    explicitQueue === "Sales" ||
+    explicitQueue === "Ops" ||
+    explicitQueue === "Leadership"
+  ) {
+    return explicitQueue;
+  }
+
+  return input.knowledgeContext.routingHints[0]?.defaultQueue ?? null;
+}
+
+function inferOwnerHint(queueKey: QueueName | null) {
+  switch (queueKey) {
+    case "Support":
+      return "support_steward";
+    case "Sales":
+      return "sales_steward";
+    case "Ops":
+      return "ops_steward";
+    case "Leadership":
+      return "leadership_steward";
+    default:
+      return null;
+  }
+}
+
+function inferDueAt(input: ProposalProviderInput) {
+  const text = `${input.interaction.subject ?? ""} ${input.interaction.normalizedText ?? ""}`.toLowerCase();
+  const occurredAt = input.interaction.occurredAt ?? input.interaction.sourceReceivedAt ?? null;
+
+  if (!occurredAt) {
+    return null;
+  }
+
+  const explicitDateMatch = text.match(/\bby (\d{4}-\d{2}-\d{2})\b/);
+
+  if (explicitDateMatch?.[1]) {
+    return new Date(`${explicitDateMatch[1]}T00:00:00.000Z`).toISOString();
+  }
+
+  const dueAt = new Date(occurredAt);
+
+  if (text.includes("tomorrow")) {
+    dueAt.setUTCDate(dueAt.getUTCDate() + 1);
+    return dueAt.toISOString();
+  }
+
+  if (text.includes("next week")) {
+    dueAt.setUTCDate(dueAt.getUTCDate() + 7);
+    return dueAt.toISOString();
+  }
+
+  return null;
+}
+
 export function createMockProposalProvider(): ProviderGateway {
   return {
     key: "mock-openai-compatible",
     modelKey: "mock-governed-v1",
     async generateProposal(input: ProposalProviderInput): Promise<ProposalProviderOutput> {
       const category = inferCategoryFromInteraction(input);
+      const queueKey = inferQueueKey(input);
+      const ownerHint = inferOwnerHint(queueKey);
+      const dueAt = inferDueAt(input);
       const generatedAt = new Date().toISOString();
       const excerpt = input.interaction.normalizedText?.slice(0, 200) ?? input.interaction.subject ?? "";
       const riskReasons =
@@ -93,7 +156,10 @@ export function createMockProposalProvider(): ProviderGateway {
                     }
                   : {
                       title: input.interaction.subject ?? "Follow up",
-                      sourceInteractionId: input.interaction.id
+                      sourceInteractionId: input.interaction.id,
+                      queueKey,
+                      ownerHint,
+                      dueAt
                     },
             confidence: 0.78,
             rationaleSummary: "Mock provider mapped the interaction into the nearest governed patch category.",

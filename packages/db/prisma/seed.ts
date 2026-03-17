@@ -791,6 +791,304 @@ async function main() {
     }
   });
 
+  const historicalApprovedInteraction = await prisma.interaction.create({
+    data: {
+      tenantId: tenant.id,
+      sourceId: source.id,
+      mailboxId: mailbox.id,
+      queueId: opsQueue?.id ?? null,
+      projectId: project.id,
+      profileId: profiles[1]!.id,
+      inboundEventKey: "email:thread-4100:message-1",
+      idempotencyKey: "ingest:email:thread-4100:message-1",
+      direction: "inbound",
+      status: "approved",
+      externalThreadId: "thread-4100",
+      externalMessageId: "message-1",
+      sourceThreadKey: "thread-4100",
+      subject: "Please prepare the operations handoff plan",
+      normalizedText:
+        "Please prepare the operations handoff plan next week and draft a calm internal response.",
+      summary: "Historical approved ops handoff request.",
+      sourceReceivedAt: new Date("2026-03-10T14:00:00.000Z"),
+      occurredAt: new Date("2026-03-10T14:00:00.000Z"),
+      createdAt: new Date("2026-03-10T14:00:00.000Z"),
+      sourceIdentifiersJson: toJson({
+        threadId: "thread-4100",
+        messageId: "message-1"
+      }),
+      metadataJson: toJson({
+        portal: "email",
+        mailboxPath: "vault-inbox"
+      })
+    }
+  });
+
+  const historicalApprovedArtifact = await prisma.artifact.create({
+    data: {
+      tenantId: tenant.id,
+      interactionId: historicalApprovedInteraction.id,
+      sourceId: source.id,
+      mailboxId: mailbox.id,
+      kind: "raw_email",
+      status: "available",
+      storageKey: `demo/${historicalApprovedInteraction.id}/historical-approved.eml`,
+      contentType: "message/rfc822",
+      fileName: "historical-approved.eml",
+      sizeBytes: 2210,
+      sourceExcerpt: "Please prepare the operations handoff plan next week.",
+      createdAt: new Date("2026-03-10T14:00:00.000Z"),
+      metadataJson: toJson({
+        seeded: true,
+        historical: true
+      })
+    }
+  });
+
+  const historicalApprovedRun = await prisma.processingRun.create({
+    data: {
+      tenantId: tenant.id,
+      sourceId: source.id,
+      mailboxId: mailbox.id,
+      interactionId: historicalApprovedInteraction.id,
+      runType: "proposal_generate",
+      status: "succeeded",
+      idempotencyKey: `proposal-run:${historicalApprovedInteraction.id}`,
+      inputJson: toJson({
+        interactionId: historicalApprovedInteraction.id
+      }),
+      outputJson: toJson({
+        seededProposal: true,
+        historical: "approved"
+      }),
+      createdAt: new Date("2026-03-10T14:05:00.000Z"),
+      startedAt: new Date("2026-03-10T14:05:00.000Z"),
+      finishedAt: new Date("2026-03-10T14:06:00.000Z")
+    }
+  });
+
+  const historicalApprovedProposal = await prisma.proposal.create({
+    data: {
+      tenantId: tenant.id,
+      interactionId: historicalApprovedInteraction.id,
+      originRunId: historicalApprovedRun.id,
+      state: "approved",
+      summary: "Create an ops handoff task and supply a copy-only internal draft.",
+      rationale: "Historical approved demo proposal for telemetry.",
+      patchSetJson: toJson({
+        seeded: true,
+        historical: "approved"
+      }),
+      riskScore: 0.26,
+      qualityScore: 0.86,
+      providerKey: "mock-openai-compatible",
+      modelKey: "mock-governed-v1",
+      createdAt: new Date("2026-03-10T14:06:00.000Z"),
+      reviewedByUserId: adminUser.id,
+      reviewedAt: new Date("2026-03-10T16:00:00.000Z"),
+      decisionSummary: "Approved after light edit."
+    }
+  });
+
+  const historicalApprovedItem = await prisma.proposalItem.create({
+    data: {
+      tenantId: tenant.id,
+      proposalId: historicalApprovedProposal.id,
+      operation: "create",
+      targetType: "task",
+      title: "Prepare operations handoff plan",
+      description: "Approved historical task proposal.",
+      patchJson: toJson({
+        title: "Prepare operations handoff plan",
+        description: "Document handoff expectations and next-week timeline.",
+        ownerUserId: adminUser.id,
+        queueId: opsQueue?.id ?? null,
+        reviewEdits: {
+          title: "Prepare revised operations handoff plan"
+        }
+      }),
+      createdAt: new Date("2026-03-10T14:06:00.000Z"),
+      state: "approved",
+      riskScore: 0.24,
+      qualityScore: 0.85
+    }
+  });
+
+  const historicalApprovedReceipt = await prisma.receipt.create({
+    data: {
+      tenantId: tenant.id,
+      proposalItemId: historicalApprovedItem.id,
+      interactionId: historicalApprovedInteraction.id,
+      artifactId: historicalApprovedArtifact.id,
+      sourceExcerpt: "Please prepare the operations handoff plan next week.",
+      sourceIdentifiersJson: toJson({
+        threadId: "thread-4100",
+        messageId: "message-1"
+      }),
+      artifactLink: historicalApprovedArtifact.storageKey,
+      threadMetadataJson: toJson({
+        mailbox: mailbox.emailAddress
+      }),
+      createdAt: new Date("2026-03-10T14:06:00.000Z"),
+      messageMetadataJson: toJson({
+        from: "jordan@client.example"
+      })
+    }
+  });
+
+  const historicalApprovedDraftReply = await prisma.draftReply.create({
+    data: {
+      tenantId: tenant.id,
+      interactionId: historicalApprovedInteraction.id,
+      proposalId: historicalApprovedProposal.id,
+      createdByUserId: adminUser.id,
+      approvedByUserId: adminUser.id,
+      approvalState: "approved",
+      subject: "Operations handoff plan",
+      bodyText:
+        "Copy-only draft: We captured the handoff plan request and approved the internal follow-up.",
+      copyOnlyMode: true,
+      createdAt: new Date("2026-03-10T15:00:00.000Z"),
+      approvedAt: new Date("2026-03-10T16:00:00.000Z")
+    }
+  });
+
+  const historicalApprovedTask = await prisma.task.create({
+    data: {
+      tenantId: tenant.id,
+      queueId: opsQueue?.id ?? null,
+      projectId: project.id,
+      ownerUserId: adminUser.id,
+      interactionId: historicalApprovedInteraction.id,
+      proposalItemId: historicalApprovedItem.id,
+      title: "Prepare revised operations handoff plan",
+      description: "Historical approved task used for telemetry baselines.",
+      status: "completed",
+      priority: "medium",
+      createdAt: new Date("2026-03-10T16:00:00.000Z"),
+      dueAt: new Date("2026-03-17T14:00:00.000Z"),
+      completedAt: new Date("2026-03-12T18:00:00.000Z")
+    }
+  });
+
+  const historicalRejectedInteraction = await prisma.interaction.create({
+    data: {
+      tenantId: tenant.id,
+      sourceId: source.id,
+      mailboxId: mailbox.id,
+      queueId: queues.find((queue) => queue.key === "Sales")?.id ?? null,
+      projectId: project.id,
+      profileId: profiles[0]!.id,
+      inboundEventKey: "email:thread-5100:message-1",
+      idempotencyKey: "ingest:email:thread-5100:message-1",
+      direction: "inbound",
+      status: "rejected",
+      externalThreadId: "thread-5100",
+      externalMessageId: "message-1",
+      sourceThreadKey: "thread-5100",
+      subject: "FYI only: sales collateral update",
+      normalizedText: "FYI only, no action is needed for the sales collateral refresh.",
+      summary: "Historical rejected informational sales thread.",
+      sourceReceivedAt: new Date("2026-03-11T13:00:00.000Z"),
+      occurredAt: new Date("2026-03-11T13:00:00.000Z"),
+      createdAt: new Date("2026-03-11T13:00:00.000Z"),
+      sourceIdentifiersJson: toJson({
+        threadId: "thread-5100",
+        messageId: "message-1"
+      }),
+      metadataJson: toJson({
+        portal: "email",
+        mailboxPath: "vault-inbox"
+      })
+    }
+  });
+
+  const historicalRejectedRun = await prisma.processingRun.create({
+    data: {
+      tenantId: tenant.id,
+      sourceId: source.id,
+      mailboxId: mailbox.id,
+      interactionId: historicalRejectedInteraction.id,
+      runType: "proposal_generate",
+      status: "succeeded",
+      idempotencyKey: `proposal-run:${historicalRejectedInteraction.id}`,
+      inputJson: toJson({
+        interactionId: historicalRejectedInteraction.id
+      }),
+      outputJson: toJson({
+        seededProposal: true,
+        historical: "rejected"
+      }),
+      createdAt: new Date("2026-03-11T13:02:00.000Z"),
+      startedAt: new Date("2026-03-11T13:02:00.000Z"),
+      finishedAt: new Date("2026-03-11T13:03:00.000Z")
+    }
+  });
+
+  const historicalRejectedProposal = await prisma.proposal.create({
+    data: {
+      tenantId: tenant.id,
+      interactionId: historicalRejectedInteraction.id,
+      originRunId: historicalRejectedRun.id,
+      state: "rejected",
+      summary: "Ignore recommendation for an FYI-only sales thread.",
+      rationale: "Historical rejected demo proposal for telemetry.",
+      patchSetJson: toJson({
+        seeded: true,
+        historical: "rejected"
+      }),
+      riskScore: 0.18,
+      qualityScore: 0.8,
+      providerKey: "mock-openai-compatible",
+      modelKey: "mock-governed-v1",
+      createdAt: new Date("2026-03-11T13:03:00.000Z"),
+      reviewedByUserId: adminUser.id,
+      reviewedAt: new Date("2026-03-11T14:00:00.000Z"),
+      decisionSummary: "Rejected because the thread was informational only."
+    }
+  });
+
+  const historicalRejectedItem = await prisma.proposalItem.create({
+    data: {
+      tenantId: tenant.id,
+      proposalId: historicalRejectedProposal.id,
+      operation: "note",
+      targetType: "interaction",
+      title: "Recommend no action",
+      description: "Historical reject path for telemetry.",
+      patchJson: toJson({
+        recommendation: "ignore",
+        queueId: queues.find((queue) => queue.key === "Sales")?.id ?? null
+      }),
+      createdAt: new Date("2026-03-11T13:03:00.000Z"),
+      state: "rejected",
+      riskScore: 0.18,
+      qualityScore: 0.8
+    }
+  });
+
+  await prisma.receipt.create({
+    data: {
+      tenantId: tenant.id,
+      proposalItemId: historicalRejectedItem.id,
+      interactionId: historicalRejectedInteraction.id,
+      artifactId: null,
+      sourceExcerpt: "FYI only, no action is needed.",
+      sourceIdentifiersJson: toJson({
+        threadId: "thread-5100",
+        messageId: "message-1"
+      }),
+      artifactLink: null,
+      threadMetadataJson: toJson({
+        mailbox: mailbox.emailAddress
+      }),
+      createdAt: new Date("2026-03-11T13:03:00.000Z"),
+      messageMetadataJson: toJson({
+        from: "avery@prospect.example"
+      })
+    }
+  });
+
   await prisma.memoryCard.create({
     data: {
       tenantId: tenant.id,
@@ -928,6 +1226,24 @@ async function main() {
     }
   });
 
+  await prisma.systemSetting.create({
+    data: {
+      tenantId: tenant.id,
+      scope: "tenant",
+      key: "golden_thread_harness",
+      description: "Seeded fixture-set selections for the internal calibration harness.",
+      valueJson: toJson({
+        enabledFixtureSets: ["email-core", "telegram-core"],
+        highlightedCaseIds: [
+          "email-support-task",
+          "email-leadership-decision",
+          "telegram-ops-dm",
+          "telegram-leadership-mention"
+        ]
+      })
+    }
+  });
+
   await prisma.usageMeter.createMany({
     data: [
       {
@@ -1009,6 +1325,42 @@ async function main() {
         actorType: "system",
         payloadJson: toJson({
           confidence: seededDecision.confidence
+        })
+      },
+      {
+        tenantId: tenant.id,
+        entityType: "proposal_item",
+        entityId: historicalApprovedItem.id,
+        eventType: "proposal_item.edited",
+        actorType: "user",
+        actorUserId: adminUser.id,
+        payloadJson: toJson({
+          proposalId: historicalApprovedProposal.id,
+          finalTitle: historicalApprovedTask.title
+        })
+      },
+      {
+        tenantId: tenant.id,
+        entityType: "proposal",
+        entityId: historicalApprovedProposal.id,
+        eventType: "proposal.approve_all",
+        actorType: "user",
+        actorUserId: adminUser.id,
+        payloadJson: toJson({
+          proposalState: historicalApprovedProposal.state,
+          draftReplyId: historicalApprovedDraftReply.id,
+          receiptId: historicalApprovedReceipt.id
+        })
+      },
+      {
+        tenantId: tenant.id,
+        entityType: "proposal",
+        entityId: historicalRejectedProposal.id,
+        eventType: "proposal.reject_proposal",
+        actorType: "user",
+        actorUserId: adminUser.id,
+        payloadJson: toJson({
+          proposalState: historicalRejectedProposal.state
         })
       }
     ]
