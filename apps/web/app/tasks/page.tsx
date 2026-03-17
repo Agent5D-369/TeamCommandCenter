@@ -51,7 +51,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Search
 
         <div className="grid gap-4">
           {tasks.map((task) => (
-            <Card key={task.id}>
+            <Card data-testid={`task-card-${task.id}`} key={task.id}>
               <CardHeader>
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>

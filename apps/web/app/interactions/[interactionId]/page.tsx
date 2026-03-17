@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getServerRuntimeConfig } from "@operator-inbox/config";
-import { createEmailIngestionService, prisma } from "@operator-inbox/db";
+import { createEmailIngestionService, createTelegramIngestionService, prisma } from "@operator-inbox/db";
 import vaultInboxThreadingFixture from "../../../../../fixtures/email/vault-inbox-threading.json";
 import { buildVaultInboxNormalizedEmail } from "@operator-inbox/shared";
 import { Badge } from "@/components/ui/badge";
@@ -25,10 +25,13 @@ export default async function InteractionDetailPage({ params }: { params: Params
   await requireAppSession();
   const { interactionId } = await params;
   const runtime = getServerRuntimeConfig();
-  const service = createEmailIngestionService(prisma);
+  const emailService = createEmailIngestionService(prisma);
+  const telegramService = createTelegramIngestionService(prisma);
 
   try {
-    const detail = await service.getInteractionDetail(interactionId);
+    const detail =
+      (await emailService.getInteractionDetail(interactionId)) ??
+      (await telegramService.getInteractionDetail(interactionId));
 
     if (!detail) {
       notFound();
@@ -38,6 +41,14 @@ export default async function InteractionDetailPage({ params }: { params: Params
       detail.interaction.metadataJson && typeof detail.interaction.metadataJson === "object"
         ? (detail.interaction.metadataJson as Record<string, unknown>)
         : {};
+    const mailboxAddress =
+      "mailboxAddress" in detail && typeof detail.mailboxAddress === "string"
+        ? detail.mailboxAddress
+        : null;
+    const mailboxName =
+      "mailboxName" in detail && typeof detail.mailboxName === "string"
+        ? detail.mailboxName
+        : null;
     const envelope =
       metadata.envelope && typeof metadata.envelope === "object"
         ? (metadata.envelope as Record<string, unknown>)
@@ -71,7 +82,7 @@ export default async function InteractionDetailPage({ params }: { params: Params
                 <CardDescription>
                   {channel === "telegram"
                     ? detail.sourceDisplayName ?? "Telegram Portal"
-                    : detail.mailboxAddress ?? "Vault Inbox"}
+                    : mailboxAddress ?? "Vault Inbox"}
                 </CardDescription>
                 <CardTitle>{channel === "telegram" ? "Telegram content" : "Email content"}</CardTitle>
               </CardHeader>
@@ -125,7 +136,7 @@ export default async function InteractionDetailPage({ params }: { params: Params
                   <CardTitle>Mailbox and queue</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3 text-sm text-stone-700">
-                  <div>Mailbox: {detail.mailboxName ?? "Vault Inbox"}</div>
+                  <div>Mailbox: {mailboxName ?? "Vault Inbox"}</div>
                   <div>Channel: {channel}</div>
                   <div>Queue: {detail.queueName ?? "Unassigned"}</div>
                   <div>Source: {detail.sourceDisplayName ?? "Email intake"}</div>

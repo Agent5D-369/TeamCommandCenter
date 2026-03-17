@@ -52,7 +52,11 @@ export default async function InteractionsPage({
 
           <div className="grid gap-4">
             {interactions.map((interaction) => (
-              <Link href={`/interactions/${interaction.id}`} key={interaction.id}>
+              <Link
+                data-testid={`interaction-card-${interaction.id}`}
+                href={`/interactions/${interaction.id}?tenant=${tenantSlug}`}
+                key={interaction.id}
+              >
                 <Card className="transition hover:-translate-y-0.5 hover:border-emerald-700">
                   <CardHeader>
                     <div className="flex items-start justify-between gap-4">

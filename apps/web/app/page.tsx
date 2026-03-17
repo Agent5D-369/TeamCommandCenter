@@ -245,6 +245,12 @@ export default async function HomePage() {
                 </Link>
               </div>
               <div className="flex items-center justify-between rounded-xl border border-stone-200/70 bg-white/70 px-3 py-2">
+                <span>Fixture Demo</span>
+                <Link className="font-medium text-emerald-800" href={`/admin/demo?tenant=${session.tenantSlug}`}>
+                  /admin/demo
+                </Link>
+              </div>
+              <div className="flex items-center justify-between rounded-xl border border-stone-200/70 bg-white/70 px-3 py-2">
                 <span>Dead Letter</span>
                 <Link className="font-medium text-emerald-800" href={`/admin/dead-letter?tenant=${session.tenantSlug}`}>
                   /admin/dead-letter

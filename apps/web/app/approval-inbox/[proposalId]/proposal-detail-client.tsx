@@ -146,6 +146,7 @@ export function ProposalDetailClient({
               <CardContent className="flex flex-wrap gap-3">
                 <button
                   className="rounded-xl bg-emerald-800 px-4 py-3 text-sm font-medium text-white"
+                  data-testid="approve-all-button"
                   onClick={() => void runAction({ action: "approve_all" })}
                   type="button"
                 >
@@ -200,8 +201,8 @@ export function ProposalDetailClient({
               </CardContent>
             </Card>
 
-            {proposal.items.map((item) => (
-              <Card key={item.id}>
+                {proposal.items.map((item) => (
+              <Card data-testid={`proposal-item-${item.id}`} key={item.id}>
                 <CardHeader>
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
@@ -558,6 +559,7 @@ export function ProposalDetailClient({
                   <div className="flex flex-wrap gap-3">
                     <button
                       className="rounded-xl bg-emerald-800 px-4 py-3 text-sm font-medium text-white"
+                      data-testid={`approve-item-${item.id}`}
                       onClick={() => void runAction({ action: "approve_item", itemId: item.id })}
                       type="button"
                     >

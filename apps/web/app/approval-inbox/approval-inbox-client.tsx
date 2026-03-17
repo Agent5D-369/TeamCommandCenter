@@ -116,6 +116,7 @@ export function ApprovalInboxClient({
               proposals.map((proposal) => (
                 <Link
                   className="block rounded-2xl border border-stone-200 bg-white/80 px-5 py-5 transition hover:border-emerald-700/40 hover:bg-emerald-50/50"
+                  data-testid={`proposal-card-${proposal.proposalId}`}
                   href={`/approval-inbox/${proposal.proposalId}?tenant=${tenantSlug}`}
                   key={proposal.proposalId}
                 >

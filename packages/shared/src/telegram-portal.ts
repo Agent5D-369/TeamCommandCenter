@@ -115,6 +115,7 @@ export const telegramAdminStateSchema = z.object({
 export type LinkedTelegramUser = z.infer<typeof linkedTelegramUserSchema>;
 export type TelegramSourceMappingConfig = z.infer<typeof telegramSourceMappingConfigSchema>;
 export type NormalizedTelegramInput = z.infer<typeof normalizedTelegramInputSchema>;
+export type TelegramFixtureHarness = z.infer<typeof telegramFixtureHarnessSchema>;
 export type TelegramBotResponse = z.infer<typeof telegramBotResponseSchema>;
 export type TelegramAdminState = z.infer<typeof telegramAdminStateSchema>;
 

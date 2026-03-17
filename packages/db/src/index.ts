@@ -18,6 +18,7 @@ export * from "./services/governed-change-pipeline";
 export * from "./services/approval-inbox/approval-inbox-service";
 export * from "./services/admin-preferences-service";
 export * from "./services/calibration-harness-service";
+export * from "./services/demo-bootstrap-service";
 export {
   createChannelAdapterRegistry
 } from "./services/channel-adapters/channel-adapter-registry";

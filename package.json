@@ -17,11 +17,14 @@
     "db:push": "pnpm --filter @operator-inbox/db db:push",
     "db:seed": "pnpm --filter @operator-inbox/db db:seed",
     "tenant:provision": "pnpm --filter @operator-inbox/db exec tsx ../../scripts/provision-tenant.ts",
+    "demo:bootstrap": "pnpm --filter @operator-inbox/db exec tsx ../../scripts/bootstrap-demo.ts",
     "mail:simulate": "pnpm --filter @operator-inbox/db exec tsx ../../scripts/simulate-email-intake.ts",
     "telegram:simulate": "pnpm --filter @operator-inbox/db exec tsx ../../scripts/simulate-telegram-portal.ts",
-    "proposal:process-seeded": "pnpm --filter @operator-inbox/db exec tsx ../../scripts/process-seeded-proposals.ts"
+    "proposal:process-seeded": "pnpm --filter @operator-inbox/db exec tsx ../../scripts/process-seeded-proposals.ts",
+    "test:smoke": "playwright test"
   },
   "devDependencies": {
+    "@playwright/test": "^1.51.1",
     "@eslint/js": "^9.21.0",
     "@types/node": "^22.13.10",
     "eslint": "^9.21.0",

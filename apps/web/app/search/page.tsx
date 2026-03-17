@@ -57,7 +57,11 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
           </CardHeader>
           <CardContent className="space-y-4">
             {resolvedResults.results.map((result) => (
-              <Link key={`${result.kind}-${result.id}`} href={result.href}>
+              <Link
+                data-testid={`search-result-${result.kind}-${result.id}`}
+                key={`${result.kind}-${result.id}`}
+                href={result.href}
+              >
                 <div className="rounded-2xl border border-stone-200 bg-white/75 px-5 py-5 transition hover:border-emerald-700/40">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
